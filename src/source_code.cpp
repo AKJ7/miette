@@ -1,0 +1,227 @@
+/**
+ * @file source_code.cpp
+ * @brief Reads spans and the lines around them.
+ *
+ * The search for a span's lines (`context_info`) is ported from Rust's miette 7.6.0,
+ * src/source_impls.rs, under the Apache License 2.0 (LICENSE-miette).
+ */
+#include <miette/source_code.hpp>
+
+#include <deque>
+#include <limits>
+
+namespace miette {
+namespace {
+
+/** @brief What `read_span` returns. */
+using ReadResult = result::Result<std::unique_ptr<SpanContents>, MietteError>;
+
+/** @brief `a + b`, or the largest value when that overflows. */
+constexpr std::size_t saturating_add(std::size_t a, std::size_t b) noexcept {
+    return a > std::numeric_limits<std::size_t>::max() - b ? std::numeric_limits<std::size_t>::max() : a + b;
+}
+
+/** @brief `a - 1`, or 0. */
+constexpr std::size_t saturating_dec(std::size_t a) noexcept { return a == 0 ? 0 : a - 1; }
+
+/**
+ * @brief Finds the lines of a span and its context, in one pass from the start of the text.
+ *
+ * Which bytes are returned at the edges (a span that ends in a line end, an empty span, a span one
+ * past the end) decides what is rendered, so the steps are miette's, one by one.
+ *
+ * @param input the whole text.
+ * @param span the bytes to find.
+ * @param lines_before how many lines to add before the span.
+ * @param lines_after how many lines to add after the span.
+ * @return the contents, which refer to `input`, or `OutOfBounds`.
+ */
+ReadResult context_info(std::string_view input, const SourceSpan& span, std::size_t lines_before, std::size_t lines_after) {
+    // The last byte of the span; an empty span counts as the byte before it.
+    const std::size_t last = saturating_dec(saturating_add(span.offset(), span.len()));
+    const std::size_t last_or_start = saturating_add(span.offset(), saturating_dec(span.len()));
+
+    std::size_t offset = 0;
+    std::size_t line_count = 0;   // line ends so far
+    std::size_t start_line = 0;   // the line of the first byte returned
+    std::size_t start_column = 0; // the column of the span in its line
+    std::deque<std::size_t> before_starts; // where the context lines before the span start
+    std::size_t line_start = 0;            // where the current line starts
+    std::size_t end_lines = 0;             // context lines after the span so far
+    bool post_span = false;                // whether the span's last byte was read
+    bool post_span_got_newline = false;    // whether the span's last line ended
+
+    while (offset < input.size()) {
+        const char c = input[offset];
+        if (c == '\r' || c == '\n') {
+            ++line_count;
+            if (c == '\r' && offset + 1 < input.size() && input[offset + 1] == '\n') {
+                ++offset; // `\r\n` is one line end
+            }
+            if (offset < span.offset()) {
+                // Before the span: remember where this line started, and forget the line that is now too
+                // far away to be context.
+                start_column = 0;
+                before_starts.push_back(line_start);
+                if (before_starts.size() > lines_before) {
+                    ++start_line;
+                    before_starts.pop_front();
+                }
+            } else if (offset >= last_or_start && post_span) {
+                // After the span: the first line end finishes the span's own line, and each later one
+                // a line of context.
+                start_column = 0;
+                if (post_span_got_newline) {
+                    ++end_lines;
+                } else {
+                    post_span_got_newline = true;
+                }
+                if (end_lines >= lines_after) {
+                    ++offset;
+                    break;
+                }
+            }
+            line_start = offset + 1;
+        } else if (offset < span.offset()) {
+            ++start_column;
+        }
+
+        if (offset >= last) {
+            post_span = true;
+            // Without context lines, stop at the span's last byte and not at the end of its line.
+            if (end_lines >= lines_after) {
+                ++offset;
+                break;
+            }
+        }
+        ++offset;
+    }
+
+    if (offset < last) {
+        return result::Err(MietteError::out_of_bounds());
+    }
+
+    // Start at the first context line. When no line ended before the span, that is the beginning of
+    // the text; without context, it is the span itself.
+    std::size_t start = 0;
+    if (!before_starts.empty()) {
+        start = before_starts.front();
+    } else if (lines_before == 0) {
+        start = span.offset();
+    }
+    if (start > offset) { // an empty span one past the end, where Rust's miette panics
+        return result::Err(MietteError::out_of_bounds());
+    }
+    return result::Ok(std::unique_ptr<SpanContents>(
+        std::make_unique<MietteSpanContents>(input.substr(start, offset - start), SourceSpan(start, offset - start),
+                                             start_line, lines_before == 0 ? start_column : 0, line_count)));
+}
+
+/** @brief The contents of a `NamedSource`. It keeps the inner contents, which may own their data. */
+class NamedContents final : public SpanContents {
+public:
+    NamedContents(std::unique_ptr<SpanContents> inner, std::string_view name, std::optional<std::string_view> language)
+        : inner_(std::move(inner)), name_(name), language_(language) {}
+
+    [[nodiscard]] std::string_view data() const override { return inner_->data(); }
+    [[nodiscard]] SourceSpan span() const override { return inner_->span(); }
+    [[nodiscard]] std::optional<std::string_view> name() const override { return name_; }
+    [[nodiscard]] std::size_t line() const override { return inner_->line(); }
+    [[nodiscard]] std::size_t column() const override { return inner_->column(); }
+    [[nodiscard]] std::size_t line_count() const override { return inner_->line_count(); }
+    [[nodiscard]] std::optional<std::string_view> language() const override { return language_; }
+
+private:
+    std::unique_ptr<SpanContents> inner_;
+    std::string_view name_;
+    std::optional<std::string_view> language_;
+};
+
+} // namespace
+
+// --- SpanContents -------------------------------------------------------------------------------
+
+SpanContents::~SpanContents() = default;
+std::optional<std::string_view> SpanContents::name() const { return std::nullopt; }
+std::optional<std::string_view> SpanContents::language() const { return std::nullopt; }
+
+// --- MietteSpanContents -------------------------------------------------------------------------
+
+MietteSpanContents::MietteSpanContents(std::string_view data, SourceSpan span, std::size_t line, std::size_t column,
+                                       std::size_t line_count) noexcept
+    : data_(data), span_(span), line_(line), column_(column), line_count_(line_count) {}
+
+MietteSpanContents MietteSpanContents::new_named(std::string name, std::string_view data, SourceSpan span,
+                                                 std::size_t line, std::size_t column, std::size_t line_count) {
+    MietteSpanContents contents(data, span, line, column, line_count);
+    contents.name_ = std::move(name);
+    return contents;
+}
+
+MietteSpanContents MietteSpanContents::with_language(std::string language) && {
+    language_ = std::move(language);
+    return std::move(*this);
+}
+
+std::string_view MietteSpanContents::data() const { return data_; }
+SourceSpan MietteSpanContents::span() const { return span_; }
+std::optional<std::string_view> MietteSpanContents::name() const { return name_; }
+std::size_t MietteSpanContents::line() const { return line_; }
+std::size_t MietteSpanContents::column() const { return column_; }
+std::size_t MietteSpanContents::line_count() const { return line_count_; }
+std::optional<std::string_view> MietteSpanContents::language() const { return language_; }
+
+// --- SourceCode and TextSource ------------------------------------------------------------------
+
+SourceCode::~SourceCode() = default;
+
+TextSource::TextSource(std::string text) : TextSource(std::make_shared<const std::string>(std::move(text))) {}
+
+TextSource::TextSource(std::vector<char> text) {
+    // The view is made from the vector in its final place.
+    auto owner = std::make_shared<const std::vector<char>>(std::move(text));
+    text_ = std::string_view(owner->data(), owner->size());
+    owner_ = std::move(owner);
+}
+
+TextSource::TextSource(std::shared_ptr<const std::string> text) noexcept
+    : text_(text ? std::string_view(*text) : std::string_view()) {
+    owner_ = std::move(text);
+}
+
+TextSource::TextSource(std::string_view text) noexcept : text_(text) {}
+
+TextSource::TextSource(const char* text) noexcept : text_(text != nullptr ? std::string_view(text) : std::string_view()) {}
+
+TextSource::~TextSource() = default;
+
+std::string_view TextSource::text() const noexcept { return text_; }
+
+ReadResult TextSource::read_span(const SourceSpan& span, std::size_t context_lines_before,
+                                 std::size_t context_lines_after) const {
+    return context_info(text_, span, context_lines_before, context_lines_after);
+}
+
+// --- NamedSource --------------------------------------------------------------------------------
+
+const std::string& NamedSource::name() const noexcept { return name_; }
+const SourceCode& NamedSource::inner() const noexcept { return *source_; }
+const std::optional<std::string>& NamedSource::language() const noexcept { return language_; }
+
+NamedSource NamedSource::with_language(std::string language) && {
+    language_ = std::move(language);
+    return std::move(*this);
+}
+
+ReadResult NamedSource::read_span(const SourceSpan& span, std::size_t context_lines_before,
+                                  std::size_t context_lines_after) const {
+    if (!source_) { // moved from
+        return result::Err(MietteError::out_of_bounds());
+    }
+    return source_->read_span(span, context_lines_before, context_lines_after)
+        .map([&](std::unique_ptr<SpanContents> inner) -> std::unique_ptr<SpanContents> {
+            return std::make_unique<NamedContents>(std::move(inner), name_, language_);
+        });
+}
+
+} // namespace miette

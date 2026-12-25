@@ -1,0 +1,37 @@
+[package]
+name = "miette"
+version = "0.1.0"
+description = "Rust's miette for C++20: diagnostics with source snippets, labels, help and codes, rendered like a compiler"
+license = "MIT"
+authors = [{ name = "AKJ7" }]
+language = "c++"
+standard = 20
+cx-version = "1.4"
+include = ["CHANGELOG.md", "LICENSE-miette"]
+exclude = ["docs/**", "consumer/**", "scripts/**", ".github/**"]
+
+# A checkout next to this one until `result` is in a registry; then a version, `^1.2`, which
+# publishing this package needs.
+[dependencies]
+result = { path = "../result", public = true }
+
+[dev-dependencies]
+googletest = { git = "https://github.com/google/googletest", tag = "v1.17.0", targets = ["GTest::gtest_main"], options = ["INSTALL_GTEST=OFF", "BUILD_GMOCK=OFF"] }
+
+[test]
+framework = "gtest"
+
+[lints]
+level = "strict"
+
+[profile.asan]
+inherits = "debug"
+sanitizers = ["address", "undefined"]
+
+[profile.tsan]
+inherits = "debug"
+sanitizers = ["thread"]
+
+[profile.cxx23]
+inherits = "debug"
+flags = ["-std=c++23"]
