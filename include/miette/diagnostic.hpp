@@ -51,6 +51,8 @@
 
 namespace miette {
 
+class Report;
+
 /** @brief How bad a diagnostic is, from the least to the most severe. */
 enum class Severity {
     Advice,  ///< Something could be done better.
@@ -79,12 +81,12 @@ struct diagnostic_traits {
     /** @endcond */
 };
 
-/** @brief `std::error_code` is a diagnostic: its message, and `<category>:<value>` as its code. */
+/** @brief `std::error_code` is a diagnostic: its message, and `<category>::<value>` as its code. */
 template <>
 struct diagnostic_traits<std::error_code> {
     /** @brief The error's message. */
     static std::string message(const std::error_code& error) { return error.message(); }
-    /** @brief The category and the value, such as `generic:2`. */
+    /** @brief The category and the value, such as `generic::2`. */
     static std::error_code code(const std::error_code& error) { return error; }
 };
 
@@ -159,9 +161,13 @@ public:
 
     /** @param diagnostic the diagnostic, which must outlive the reference. */
     template <class D>
-        requires(!std::same_as<D, DiagnosticRef> && diagnostic<D>)
+        requires(!std::same_as<D, DiagnosticRef> && !std::same_as<D, Report> && diagnostic<D>)
     DiagnosticRef(const D& diagnostic MIETTE_LIFETIMEBOUND) noexcept
         : object_(std::addressof(diagnostic)), table_(&detail::Erased<D>::table) {}
+
+    /** @param report refers to the diagnostic in it: the same as `report.diagnostic()`. */
+    template <std::same_as<Report> R>
+    DiagnosticRef(const R& report MIETTE_LIFETIMEBOUND) noexcept : DiagnosticRef(report.diagnostic()) {}
 
     // --- the parts ------------------------------------------------------------------------------
 
@@ -360,6 +366,10 @@ MIETTE_DETAIL_HAS_FUNCTION(source, diagnostic_ref)
 #undef MIETTE_DETAIL_HAS
 #undef MIETTE_DETAIL_HAS_FUNCTION
 
+/** @brief Whether `T` is one of the library's wrappers, which pass on the related diagnostics of another. */
+template <class T>
+concept forwards_related = requires(const T& d, void (*f)(DiagnosticRef)) { d.for_each_related(f); };
+
 /** @brief Whether `T` keeps its source code in a data member called `src`. */
 template <class T>
 constexpr bool has_src() {
@@ -473,6 +483,8 @@ struct Erased {
             static_assert(related_values<part_t<related_part, T>>,
                           "a diagnostic's related() must return " MIETTE_DETAIL_RELATED_TYPES);
             visit_related(related_part::get(self(object)), visitor);
+        } else if constexpr (forwards_related<T>) {
+            self(object).for_each_related([&](DiagnosticRef related) { visitor.call(visitor.function, related); });
         }
     }
 

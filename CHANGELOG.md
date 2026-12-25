@@ -19,3 +19,18 @@
 - `LabeledSpan`, `Label<"text">` and `MIETTE_LABELS`.
 - `MietteDiagnostic`, `make_diagnostic(format, args...)` and
   `MIETTE_DIAGNOSTIC(code = ..., help = ..., format, args...)`.
+- `Report`, which owns a diagnostic of any type in one pointer, with `wrap_err`, `with_source_code`,
+  `chain`, `root_cause` and downcasts to the original; `miette::Result<T>`; and `miette::report`,
+  `MIETTE_REPORT`, `MIETTE_BAIL` and `MIETTE_ENSURE`.
+- Conversions to `Report`, also in `RESULT_TRY`: from diagnostics, `result::Error`, `std::error_code`
+  and error code enums, exceptions, and anything `std::format` takes. `into_diagnostic` for `map_err`
+  and `transform_error`; `wrap_err` for results, `std::expected` and optionals; `try_call` for functions
+  that throw; and `into_result_error` and `throw_` for the way back.
+- `Style`, `Color`, `ThemeCharacters`, `ThemeStyles` and `GraphicalTheme`, with miette's ready-made
+  themes.
+- For the renderer to come: display widths, grapheme clusters and line wrapping as in the crates miette
+  uses, and detection of a terminal's colors, Unicode, links and width.
+
+### Changed
+
+- The code of a `std::error_code` is `<category>::<value>`, such as `generic::2`; it had a single colon.

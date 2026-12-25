@@ -286,7 +286,7 @@ TEST(Diagnostic, ExceptionsAndErrorCodes) {
 
     const std::error_code code = std::make_error_code(std::errc::no_such_file_or_directory);
     EXPECT_EQ(DiagnosticRef(code).message(), code.message());
-    EXPECT_EQ(DiagnosticRef(code).code(), "generic:" + std::to_string(code.value()));
+    EXPECT_EQ(DiagnosticRef(code).code(), "generic::" + std::to_string(code.value()));
     const std::system_error system(code, "open");
     EXPECT_EQ(DiagnosticRef(system).message(), system.what());
     EXPECT_EQ(DiagnosticRef(system).code(), DiagnosticRef(code).code());

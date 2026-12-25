@@ -38,7 +38,7 @@ done
 echo "== smoke test in each configuration"
 for config in "c++20" "c++23" "c++20 -fno-exceptions -fno-rtti" "c++23 -fno-exceptions -fno-rtti"; do
     # shellcheck disable=SC2086
-    "$cxx" -std=$config "${include[@]}" "${warn[@]}" src/*.cpp tests/headers/smoke.cpp -o "$out/smoke" ||
+    "$cxx" -std=$config "${include[@]}" "${warn[@]}" src/*.cpp src/*/*.cpp tests/headers/smoke.cpp -o "$out/smoke" ||
         fail "the smoke test doesn't build with -std=$config"
     "$out/smoke" || fail "the smoke test failed with -std=$config"
     echo "ok: -std=$config"
@@ -82,6 +82,12 @@ misuse "MIETTE_LABELS: every member must be a Label" \
 # Format strings are checked at compile time.
 misuse "error" 'auto f() { return miette::make_diagnostic("{} {}", 1); }'
 misuse "error" 'auto f() { return MIETTE_DIAGNOSTIC(code = "c", "{} {}", 1); }'
+misuse "error" 'auto f() { return miette::report("{} {}", 1); }'
+misuse "error" 'miette::Result<int> f() { MIETTE_BAIL("{} {}", 1); }'
+# What a report can't be made from, or to.
+misuse "error" 'struct Opaque {}; miette::Report f() { return miette::into_diagnostic(Opaque{}); }'
+misuse "error" 'miette::Report f(miette::DiagnosticRef d) { return d; }'
+misuse "error" 'result::Error f(miette::Report r) { return r; }'
 misuse "are option names here" 'auto f(int code) { return MIETTE_DIAGNOSTIC("exit code {}", code); }'
 echo "ok"
 

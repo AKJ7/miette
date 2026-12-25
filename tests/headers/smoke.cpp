@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 
 namespace {
 
@@ -27,6 +28,17 @@ bool check(bool ok, const char* what) {
     return ok;
 }
 
+miette::Result<int> parse(bool ok) {
+    MIETTE_ENSURE(ok, code = "parse::eof", "unexpected {}", "end");
+    return miette::Ok(1);
+}
+
+miette::Result<int> load(bool ok) {
+    RESULT_TRY_ASSIGN(int value, parse(ok));
+    RESULT_TRY_VOID(result::from_errc(std::errc{}));
+    return miette::Ok(value + 1);
+}
+
 } // namespace
 
 int main() {
@@ -42,5 +54,12 @@ int main() {
     ok &= check(d.downcast_ref<BadVersion>() == &bad && !d.is<miette::MietteDiagnostic>(), "downcast");
     ok &= check(miette::DiagnosticRef(built).message() == "unexpected end after `key`", "MIETTE_DIAGNOSTIC");
     ok &= check(miette::DiagnosticRef(exception).message() == "boom", "exception");
+
+    const miette::Result<int> failed = load(false).context("failed to load");
+    ok &= check(load(true).unwrap() == 2 && failed.is_err(), "RESULT_TRY");
+    ok &= check(failed.error().code() == "parse::eof" && failed.error().is<miette::MietteDiagnostic>(), "Report");
+    ok &= check(failed.error().into_result_error().to_string() == "failed to load: unexpected end", "chain");
+    ok &= check(miette::into_diagnostic(std::errc::timed_out).is<std::errc>(), "into_diagnostic");
+    ok &= check(miette::GraphicalTheme::ascii().styles.error.apply("x") == "\x1b[31mx\x1b[0m", "Style");
     return ok ? 0 : 1;
 }

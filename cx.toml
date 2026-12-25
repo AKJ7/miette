@@ -7,7 +7,7 @@ authors = [{ name = "AKJ7" }]
 language = "c++"
 standard = 20
 cx-version = "1.4"
-include = ["CHANGELOG.md", "LICENSE-miette"]
+include = ["CHANGELOG.md", "LICENSE-miette", "LICENSE-third-party"]
 exclude = ["docs/**", "consumer/**", "scripts/**", ".github/**"]
 
 # A checkout next to this one until `result` is in a registry; then a version, `^1.2`, which

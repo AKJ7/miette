@@ -150,7 +150,7 @@ template <text V>
     } else if constexpr (std::is_convertible_v<const V&, std::string_view>) {
         return std::string(static_cast<std::string_view>(value));
     } else if constexpr (std::is_same_v<V, std::error_code>) {
-        return std::format("{}:{}", value.category().name(), value.value());
+        return std::format("{}::{}", value.category().name(), value.value());
     } else {
         return std::format("{}", value);
     }

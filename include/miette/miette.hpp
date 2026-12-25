@@ -16,8 +16,10 @@
  *     std::string message() const { return "the version must be a string"; }
  * };
  *
- * void print(miette::DiagnosticRef d);
- * print(BadVersion{miette::NamedSource("cx.toml", text), {34, 3}});
+ * miette::Result<Manifest> parse(const std::string& text) {
+ *     if (...) return miette::Err(BadVersion{miette::NamedSource("cx.toml", text), {34, 3}});
+ *     ...
+ * }
  * @endcode
  *
  * This header has everything; the others in this directory are its parts.
@@ -26,7 +28,10 @@
 
 #include "diagnostic.hpp"
 #include "error.hpp"
+#include "interop.hpp"
 #include "labeled_span.hpp"
 #include "miette_diagnostic.hpp"
+#include "report.hpp"
 #include "source_code.hpp"
 #include "source_span.hpp"
+#include "theme.hpp"
