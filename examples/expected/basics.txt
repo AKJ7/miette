@@ -1,0 +1,7 @@
+cx::manifest::bad_version: the version must be a string
+parse::eof: unexpected end of input after `authors`
+no code: exceptions are diagnostics too
+
+error[cx::manifest::bad_version]: the version must be a string
+  at cx.toml:2:11: `1.0` - this is a number
+  help: quote it: version = "1.0"

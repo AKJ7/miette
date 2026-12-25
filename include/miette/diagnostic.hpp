@@ -162,12 +162,12 @@ public:
     /** @param diagnostic the diagnostic, which must outlive the reference. */
     template <class D>
         requires(!std::same_as<D, DiagnosticRef> && !std::same_as<D, Report> && diagnostic<D>)
-    DiagnosticRef(const D& diagnostic MIETTE_LIFETIMEBOUND) noexcept
+    DiagnosticRef(MIETTE_LIFETIMEBOUND const D& diagnostic) noexcept
         : object_(std::addressof(diagnostic)), table_(&detail::Erased<D>::table) {}
 
     /** @param report refers to the diagnostic in it: the same as `report.diagnostic()`. */
     template <std::same_as<Report> R>
-    DiagnosticRef(const R& report MIETTE_LIFETIMEBOUND) noexcept : DiagnosticRef(report.diagnostic()) {}
+    DiagnosticRef(MIETTE_LIFETIMEBOUND const R& report) noexcept : DiagnosticRef(report.diagnostic()) {}
 
     // --- the parts ------------------------------------------------------------------------------
 

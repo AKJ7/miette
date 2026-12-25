@@ -1,0 +1,10 @@
+error[form::invalid]: 2 fields are invalid
+  error: `name` is empty
+  error: `age` is invalid
+    at form:2:5: `-3` - not allowed
+error: the form wasn't sent
+  caused by: 2 fields are invalid
+  error[form::invalid]: 2 fields are invalid
+    error: `name` is empty
+    error: `age` is invalid
+      at form:2:5: `-3` - not allowed

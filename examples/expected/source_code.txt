@@ -1,0 +1,11 @@
+error: unknown name
+  at main.rs:2:13: `z` - not defined
+error: unknown name
+  at main.rs:2:13: `z` - not defined
+error: unknown name
+  at main.rs:2:13: `z` - not defined
+let x = 1;
+let y = x + z
+from line 1
+error: made when needed
+  at generated:2:1: `line` - here

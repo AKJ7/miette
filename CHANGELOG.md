@@ -30,6 +30,8 @@
   themes.
 - For the renderer to come: display widths, grapheme clusters and line wrapping as in the crates miette
   uses, and detection of a terminal's colors, Unicode, links and width.
+- Guides in `docs/`: defining diagnostics, returning reports, and a reference for people who know Rust's
+  miette. Examples, run with `cx run --example <name>`.
 
 ### Changed
 

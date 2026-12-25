@@ -1,0 +1,11 @@
+1 + 2 * (3 - 4) = -1
+error[calc::unclosed]: the parenthesis is never closed
+  at input:1:5: `(` - opened here
+  at input:1:11: `` - `)` expected here
+error[calc::unexpected]: this isn't the start of an expression
+  at input:1:5: `*` - here
+  help: a number or `(` can be here
+error[calc::division_by_zero]: division by zero
+  at input:1:5: `(2 - 2)` - this is 0
+error[calc::trailing]: there is something after the expression
+  at input:1:3: `2` - this

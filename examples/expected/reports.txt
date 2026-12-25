@@ -1,0 +1,7 @@
+failed to start
+failed to open the database
+`db.sock` doesn't exist
+root cause: `db.sock` doesn't exist
+create db.sock
+was NotFound
+port 80 is taken, line 48

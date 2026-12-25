@@ -138,6 +138,8 @@ constexpr std::size_t hash_combine(std::size_t seed, std::size_t value) noexcept
 } // namespace detail
 } // namespace miette
 
+/** @cond MIETTE_STD_SPECIALIZATIONS */
+
 /** @brief Hashes a `SourceOffset`. */
 template <>
 struct std::hash<miette::SourceOffset> {
@@ -155,3 +157,5 @@ struct std::hash<miette::SourceSpan> {
         return miette::detail::hash_combine(std::hash<std::size_t>{}(span.offset()), std::hash<std::size_t>{}(span.len()));
     }
 };
+
+/** @endcond */

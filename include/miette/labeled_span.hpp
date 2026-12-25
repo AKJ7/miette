@@ -180,6 +180,8 @@ public:
 
 } // namespace miette
 
+/** @cond MIETTE_STD_SPECIALIZATIONS */
+
 /** @brief Hashes a `LabeledSpan`. */
 template <>
 struct std::hash<miette::LabeledSpan> {
@@ -190,3 +192,5 @@ struct std::hash<miette::LabeledSpan> {
         return miette::detail::hash_combine(seed, label.primary() ? 1 : 0);
     }
 };
+
+/** @endcond */

@@ -5,7 +5,8 @@ carry a message, a code, a severity, help, a URL, the source code they are about
 in it.
 
 It is in development. Diagnostics can be defined, built, returned as a `Report` and read; rendering them
-isn't there yet.
+like Rust's miette isn't there yet, so for now you print them yourself, as `examples/support/print.hpp`
+does.
 
 ```cpp
 #include <miette/miette.hpp>
@@ -23,45 +24,98 @@ struct BadVersion {
 };
 MIETTE_CHECK_DIAGNOSTIC(BadVersion);
 
-// Or build one on the spot.
-auto eof = MIETTE_DIAGNOSTIC(code = "parse::eof", help = "add a `]`",
-                             "unexpected end of input after `{}`", key);
-
-// A function that takes any diagnostic.
-void print(miette::DiagnosticRef d) {
-    std::cerr << d.code().value_or("error") << ": " << d.message() << '\n';
-    for (const miette::LabeledSpan& label : d.labels()) { /* ... */ }
-}
-
-print(BadVersion{miette::NamedSource("cx.toml", text), {34, 3}});
-print(eof);
-print(std::runtime_error("exceptions are diagnostics too"));
+const std::string text = "name = \"demo\"\nversion = 1.0\n";
+const BadVersion bad_version{miette::NamedSource("cx.toml", text), {text.find("1.0"), 3}};
 ```
 
-Functions return a `miette::Result<T>`, whose error is a `Report`: one pointer that owns a diagnostic of
-any type. `RESULT_TRY` (from [`result`](https://github.com/AKJ7/result)) is Rust's `?`, and turns
-diagnostics, `result::Error`, `std::error_code`, exceptions and anything `std::format` takes into one.
+Printed by the example `basics`:
 
-```cpp
-miette::Result<Manifest> load(const std::filesystem::path& path) {
-    RESULT_TRY_ASSIGN(std::string text, read_file(path));   // a std::error_code becomes a Report
-    MIETTE_ENSURE(!text.empty(), code = "cx::manifest::empty", "`{}` is empty", path.string());
-    return parse(text).map_err([&](miette::Report report) {
-        return std::move(report)
-            .with_source_code(miette::NamedSource(path.string(), text))
-            .wrap_err("failed to load the manifest");       // the code and the labels stay
-    });
-}
-
-if (auto manifest = load("cx.toml"); manifest.is_err()) {
-    const miette::Report& report = manifest.error();
-    for (miette::DiagnosticRef cause : report.chain()) { /* ... */ }
-    if (const auto* bad = report.downcast_ref<BadVersion>()) { /* ... */ }
-}
+```text
+error[cx::manifest::bad_version]: the version must be a string
+  at cx.toml:2:11: `1.0` - this is a number
+  help: quote it: version = "1.0"
 ```
 
-Offsets and lengths are in bytes. `miette::SourceOffset::from_location(text, line, column)` converts
-from lines and columns.
+## Features
+
+- **No base class, no macros needed.** A type with a `message()` is a diagnostic; its code, severity, help,
+  URL, source code, labels, related diagnostics and causes are found by name, as functions or data
+  members. `diagnostic_traits` does it for types you can't change, and exceptions and `std::error_code`
+  are diagnostics already. Examples: `basics`, `defining`.
+- **Diagnostics built on the spot.** `MIETTE_DIAGNOSTIC(code = "...", "bad {}", x)` with a format string
+  checked at compile time, or `MietteDiagnostic` with `with_code`, `with_label` and the like.
+- **One error type to return.** `Report` owns a diagnostic of any type in one pointer. Messages can be put on
+  top (`wrap_err`) and source code added late (`with_source_code`) without losing the labels, and the
+  original can be taken out again. Examples: `config`, `parser`, `reports`.
+- **Rust's `?`.** `RESULT_TRY` from [`result`](https://github.com/AKJ7/result) turns diagnostics,
+  `result::Error`, error codes, exceptions and anything `std::format` takes into a `Report`. Example:
+  `interop`.
+- **Source code from anywhere.** Owned, shared or borrowed text, or your own `SourceCode`. Example:
+  `source_code`.
+- **Themes.** miette's characters and styles, ready to change. Example: `themes`.
+- **No exceptions and no RTTI required.**
+
+## Usage
+
+```toml
+[dependencies]
+miette = { path = "../miette" }
+```
+
+- Include `<miette/miette.hpp>`, which has everything.
+- **Define a diagnostic** as above. Use `MIETTE_CHECK_DIAGNOSTIC(T)` after the type: it reports parts with a
+  type that can't be used. `docs/defining-diagnostics.md` has every way to do it.
+- **Return a `miette::Result<T>`**, and check with `MIETTE_ENSURE` and `MIETTE_BAIL`. A function that only
+  knows the text gives its labels offsets into it; the caller that knows the file adds it:
+
+  ```cpp
+  // Knows the text, but not the file it is from: the labels are offsets.
+  miette::Result<std::string> value_of(std::string_view text, std::string_view key) {
+      const std::size_t at = text.find(std::string(key) + " = ");
+      MIETTE_ENSURE(at != std::string_view::npos, code = "config::missing", "`{}` is missing", key);
+      const std::size_t start = at + key.size() + 3;
+      return miette::Ok(std::string(text.substr(start, text.find('\n', start) - start)));
+  }
+
+  // Knows the file, and adds it to whatever went wrong.
+  miette::Result<Config> load(const std::string& path) {
+      RESULT_TRY_ASSIGN(std::string text, read_file(path)); // a std::error_code becomes a Report
+      return parse(text).map_err([&](miette::Report report) {
+          return std::move(report)
+              .with_source_code(miette::NamedSource(path, text))
+              .wrap_err("failed to load `" + path + "`"); // the code and the labels stay
+      });
+  }
+  ```
+
+  `docs/reports.md` has the rest: causes, downcasts, and errors of other libraries.
+- **Offsets and lengths are in bytes.** `miette::SourceOffset::from_location(text, line, column)` converts
+  from a line and a column.
+- **Read a diagnostic** through `miette::DiagnosticRef`, a reference to one of any type. Every diagnostic and
+  every `Report` converts to it:
+
+  ```cpp
+  // A function that takes any diagnostic.
+  void log(miette::DiagnosticRef d) { std::cout << d.code().value_or("no code") << ": " << d.message() << '\n'; }
+  ```
+
+- Coming from Rust? Read `docs/rust-to-cpp.md`.
+
+## Examples
+
+Run one with `cx run --example <name>`:
+
+| Example | Shows |
+| --- | --- |
+| `basics` | a diagnostic type, one built on the spot, a function that takes any |
+| `defining` | every way to make a type a diagnostic |
+| `parser` | a calculator whose errors point into the expression |
+| `config` | `?`, checks, and adding the file's name and context on the way up |
+| `reports` | causes, downcasts and locations |
+| `related` | several problems at once, and a cause with labels of its own |
+| `interop` | error codes, exceptions, strings, `result::Error` and `std::expected` |
+| `source_code` | who owns the text, lines and columns, your own `SourceCode` |
+| `themes` | the ready-made themes, and changing one |
 
 ## Building
 
@@ -72,6 +126,8 @@ and for now a checkout of [`result`](https://github.com/AKJ7/result) next to thi
 $ cx test
 $ cx test --profile asan
 $ scripts/check-headers.sh
+$ scripts/check-docs.sh
+$ cx doc --open
 ```
 
 ## License

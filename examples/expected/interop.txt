@@ -1,0 +1,13 @@
+ok: 42
+error[generic::13]: Permission denied
+error: wrong password
+error: the query failed
+  caused by: table `users` doesn't exist
+error: bad row
+permission denied: yes
+error[generic::13]: Permission denied
+error: failed to log in
+  caused by: wrong password
+error: there is no user
+failed to save: the disk is full
+caught: failed to save: the disk is full

@@ -161,9 +161,9 @@ public:
     /** @param text the text, shared with its other owners. Null is an empty text. */
     TextSource(std::shared_ptr<const std::string> text) noexcept;
     /** @param text the text, borrowed: the caller keeps it alive. */
-    TextSource(std::string_view text MIETTE_LIFETIMEBOUND) noexcept;
+    TextSource(MIETTE_LIFETIMEBOUND std::string_view text) noexcept;
     /** @param text the text, borrowed: a string literal, or text the caller keeps alive. Null is an empty text. */
-    TextSource(const char* text MIETTE_LIFETIMEBOUND) noexcept;
+    TextSource(MIETTE_LIFETIMEBOUND const char* text) noexcept;
 
     // Without move operations, a moved-from source keeps its text instead of a dangling view.
     /** @brief Shares the other source's text. */

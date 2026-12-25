@@ -1,0 +1,140 @@
+# Returning errors: `Report`
+
+`miette::Report` owns a diagnostic of any type, and `miette::Result<T>` is a `result::Result<T, Report>`. This
+page shows how to return, extend and inspect one.
+
+`Report` is one pointer, so nothing is allocated until something goes wrong. It can be moved but not copied. It has
+the parts of its diagnostic as members (`report.code()`, `report.labels()`, ...) and converts to
+`DiagnosticRef`.
+
+## Making one
+
+- Any diagnostic converts: `return miette::Err(DivisionByZero{...})`.
+- `miette::report("port {} is taken", port)` has only a message, `miette::Report::msg(text)` the same for text
+  that isn't a format string.
+- `MIETTE_REPORT(...)` takes the options of `MIETTE_DIAGNOSTIC`, or a diagnostic.
+- `MIETTE_BAIL(...)` returns such a report, and `MIETTE_ENSURE(condition, ...)` does unless the condition holds:
+
+```cpp
+MIETTE_ENSURE(at != std::string_view::npos, code = "config::missing", "`{}` is missing", key);
+```
+
+`report`, `Report::msg` and the macros record where they are, in `report.location()`. A converted diagnostic has no
+location, and `location().line()` is 0.
+
+## Passing it on
+
+`RESULT_TRY_ASSIGN(auto x, f())` and `RESULT_TRY_VOID(f())` are Rust's `?`: they return the error of `f()`
+from the enclosing function, as a `Report`. This function calls three others with a different error type each,
+and one that throws:
+
+```cpp
+// `?` turns each of these errors into a Report.
+miette::Result<int> run(std::optional<Step> failing) {
+    RESULT_TRY_VOID(connect(failing != Step::Connect));
+    RESULT_TRY_VOID(login(failing != Step::Login));
+    RESULT_TRY_VOID(query(failing != Step::Query).context("the query failed"));
+    return miette::try_call([&] { return decode(failing != Step::Decode); });
+}
+```
+
+| Error | The report has |
+| --- | --- |
+| any diagnostic | the diagnostic, whole |
+| `result::Error`, `result::BasicError<Kind>` | its messages, as causes of each other; its notes as related diagnostics |
+| `std::error_code`, `std::errc` and other error code enums | its message, and `<category>::<value>` as its code |
+| `std::exception` and derived | its `what()` |
+| strings, and what `std::format` takes | the text |
+
+Without `?`, use `into_diagnostic` in `map_err`, or in `transform_error` of C++23's `std::expected`:
+
+```cpp
+const miette::Result<int> mapped = connect(false).map_err(miette::into_diagnostic);
+```
+
+## Context
+
+`wrap_err` puts a message on top that says what was being done. The old message becomes the cause; the code, help,
+labels and source stay those of the original, so they are shown however often a report is wrapped.
+
+On a `Result`, that is `context`, or `with_context` when the message is expensive to make:
+
+```cpp
+miette::Result<int> start() {
+    return find("db.sock")
+        .context("failed to open the database")
+        .with_context([] { return std::string("failed to start"); });
+}
+```
+
+**Careful:** `context` makes a `Report` only when the error is one, or is a diagnostic that `result` doesn't know. For
+exceptions, `std::error_code`, strings and other formattable errors it makes a `result::Error`, which `?` then
+turns into a report with the messages but without the code. `miette::wrap_err` always makes a `Report`. It also turns an
+empty optional into an error:
+
+```cpp
+example::print(miette::wrap_err(login(false), "failed to log in").error());
+example::print(miette::wrap_err(std::optional<int>(), "there is no user").error());
+```
+
+## Source code added later
+
+A parser knows the text, but often not the file. Let it make labels with offsets into the text and no source, and
+add the source where the file is known:
+
+```cpp
+return parse(text).map_err([&](miette::Report report) {
+    return std::move(report)
+        .with_source_code(miette::NamedSource(path, text))
+        .wrap_err("failed to load `" + path + "`"); // the code and the labels stay
+});
+```
+
+```text
+error[config::port]: failed to load `bad.conf`
+  caused by: the port is invalid
+  at bad.conf:2:8: `eighty` - not a number
+  help: write it in digits
+```
+
+A diagnostic that has source code already keeps it. The order of `with_source_code` and `wrap_err` doesn't matter.
+
+## Looking into one
+
+```cpp
+// Every message, outermost first.
+for (const miette::DiagnosticRef cause : report.chain()) {
+    std::cout << cause.message() << '\n';
+}
+std::cout << "root cause: " << report.root_cause().message() << '\n';
+
+// The original, however often it was wrapped.
+if (const NotFound* missing = report.downcast_ref<NotFound>()) {
+    std::cout << "create " << missing->name << '\n';
+}
+
+// Taking it out gives the report back when it is something else.
+miette::Result<NotFound> original = std::move(report).downcast<NotFound>();
+```
+
+A downcast needs the exact type the report was made from, not a base of it, and works without RTTI. The original
+is kept for every error in the table above. Two aren't found by their own type:
+
+- What a `result::Error` was converted from: `report.downcast_ref<result::Error>()->downcast<T>()`.
+- What a function called with `try_call` threw: `report.downcast_ref<std::exception_ptr>()`.
+
+## To other code
+
+```cpp
+const miette::Report report = miette::report("the disk is full").wrap_err("failed to save");
+const result::Error error = report.into_result_error();
+std::cout << error << '\n';
+try {
+    miette::report("the disk is full").wrap_err("failed to save").throw_();
+} catch (const miette::ReportException& e) {
+    std::cout << "caught: " << e.what() << '\n';
+}
+```
+
+A `result::Error` only has the messages, so a report doesn't convert to it by itself. `try_call` gives the report of a
+`ReportException` back as it was. `throw_`, `ReportException` and `try_call` don't exist without exceptions.

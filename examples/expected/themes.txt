@@ -1,0 +1,7 @@
+unicode: [31m× error[0m [33m⚠ warning[0m [36m☞ advice[0m [36;1;4m╭─[cx.toml][0m [35;1m─┬─[0m [33;1m─┬─[0m [32;1m─┬─[0m
+unicode_nocolor: × error ⚠ warning ☞ advice ╭─[cx.toml] ─┬─
+ascii: [31mx error[0m [33m! warning[0m [36m> advice[0m [36;1;4m,-[cx.toml][0m [35;1m^|^[0m [33;1m^|^[0m [32;1m^|^[0m
+none: x error ! warning > advice ,-[cx.toml] ^|^
+rgb and emoji: [38;2;255;30;30m💥 error[0m [38;2;244;191;117m⚠️ warning[0m [38;2;106;159;181m💡 advice[0m [38;2;92;157;255;1;4m╭─[cx.toml][0m [38;2;246;87;248m─┬─[0m [38;2;30;201;212m─┬─[0m [38;2;145;246;111m─┬─[0m
+custom: [38;2;255;135;0;1m✗ error[0m [33m⚠ warning[0m [36m☞ advice[0m [36;1;4m╭─[cx.toml][0m [35;1m─┬─[0m [33;1m─┬─[0m [32;1m─┬─[0m
+custom, 256 colors: [38;5;208;1m✗ error[0m [33m⚠ warning[0m [36m☞ advice[0m [36;1;4m╭─[cx.toml][0m [35;1m─┬─[0m [33;1m─┬─[0m [32;1m─┬─[0m

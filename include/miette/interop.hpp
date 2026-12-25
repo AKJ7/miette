@@ -111,14 +111,14 @@ inline constexpr IntoDiagnostic into_diagnostic{};
 
 } // namespace miette
 
+/** @cond MIETTE_INTERNAL */
+
 /** @brief Lets `RESULT_TRY` and `Err` turn an error that isn't a diagnostic into a `Report`. */
 template <miette::detail::describable From>
 struct result::error_from<miette::Report, From> {
     /** @brief The report. */
     static miette::Report convert(From error) { return miette::into_diagnostic(std::move(error)); }
 };
-
-/** @cond MIETTE_INTERNAL */
 
 /** @brief Lets `context` and `with_context` of a `Result` keep a `Report`. */
 template <>
