@@ -1,0 +1,47 @@
+message failed to load the package
+code cx::load
+diagnostic_source {
+message the version must be a string
+code cx::manifest::bad_version
+help quote it
+name cx.toml
+source name = "demo"\n
+source version = 1.0\n
+label 24 3 this is a number
+diagnostic_source {
+message inner
+code inner::code
+cause {
+message plain
+}
+}
+}
+---- graphical
+cx::load
+
+  × failed to load the package
+  ├─▶ cx::manifest::bad_version
+  │   
+  │     × the version must be a string
+  │      ╭─[cx.toml:2:11]
+  │    1 │ name = "demo"
+  │    2 │ version = 1.0
+  │      ·           ─┬─
+  │      ·            ╰── this is a number
+  │      ╰────
+  │     help: quote it
+  │   
+  ├─▶ inner::code
+  │   
+  │     × inner
+  │   
+  ╰─▶ plain
+---- narrated
+failed to load the package
+    Diagnostic severity: error
+    Caused by: the version must be a string
+    Caused by: inner
+    Caused by: plain
+diagnostic code: cx::load
+---- json
+{"message": "failed to load the package","code": "cx::load","severity": "error","causes": ["the version must be a string","inner","plain"],"labels": [],"related": []}

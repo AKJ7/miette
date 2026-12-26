@@ -1,0 +1,9 @@
+message oops!
+label 0 1 nowhere
+---- graphical
+  × oops!
+---- narrated
+oops!
+    Diagnostic severity: error
+---- json
+{"message": "oops!","severity": "error","causes": [],"labels": [{"label": "nowhere","span": {"offset": 0,"length": 1}}],"related": []}

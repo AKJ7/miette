@@ -26,12 +26,20 @@
  */
 #pragma once
 
+#include "debug.hpp"
 #include "diagnostic.hpp"
 #include "error.hpp"
+#include "format.hpp"
+#include "graphical.hpp"
+#include "handler.hpp"
 #include "interop.hpp"
+#include "json.hpp"
 #include "labeled_span.hpp"
 #include "miette_diagnostic.hpp"
+#include "narratable.hpp"
 #include "report.hpp"
+#include "report_handler.hpp"
 #include "source_code.hpp"
 #include "source_span.hpp"
 #include "theme.hpp"
+#include "word_wrap.hpp"

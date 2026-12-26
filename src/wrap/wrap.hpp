@@ -9,19 +9,9 @@
 #include <string>
 #include <string_view>
 
+#include <miette/word_wrap.hpp>
+
 namespace miette::wrap {
-
-/** @brief Where a line can be broken. */
-enum class WordSeparator {
-    AsciiSpace,             ///< After spaces only.
-    UnicodeBreakProperties, ///< Wherever Unicode allows it, such as between CJK characters. miette's default.
-};
-
-/** @brief Where a word can be split. */
-enum class WordSplitter {
-    NoHyphenation,  ///< Nowhere.
-    HyphenSplitter, ///< After the hyphens it has, between letters or numbers. miette's default.
-};
 
 /** @brief How to wrap. */
 struct Options {

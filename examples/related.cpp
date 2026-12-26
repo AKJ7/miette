@@ -50,9 +50,6 @@ int main() {
     form.problems.emplace_back(BadField{source, {text.find("-3"), 2}, "age"});
     example::print(form);
 
-    const miette::Report report = SubmitFailed{std::move(form)};
-    example::print(report);
-    if (const auto cause = report.diagnostic_source()) {
-        example::print(*cause, "  ");
-    }
+    // The cause is shown in full, and the related diagnostics with it.
+    example::print(SubmitFailed{std::move(form)});
 }

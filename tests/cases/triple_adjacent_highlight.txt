@@ -1,0 +1,56 @@
+message oops!
+code oops::my::bad
+help try doing it better next time?
+name bad_file.rs
+source source\n
+source \n
+source \n
+source   text\n
+source \n
+source \n
+source     here
+label 0 6 this bit here
+label 11 4 also this bit
+label 22 4 finally we got
+---- graphical
+oops::my::bad
+
+  × oops!
+   ╭─[bad_file.rs:1:1]
+ 1 │ source
+   · ───┬──
+   ·    ╰── this bit here
+ 2 │ 
+ 3 │ 
+ 4 │   text
+   ·   ──┬─
+   ·     ╰── also this bit
+ 5 │ 
+ 6 │ 
+ 7 │     here
+   ·     ──┬─
+   ·       ╰── finally we got
+   ╰────
+  help: try doing it better next time?
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: source
+    label at line 1, columns 1 to 6: this bit here
+snippet line 2: 
+snippet line 3: 
+snippet line 4:   text
+    label at line 4, columns 3 to 6: also this bit
+snippet line 5: 
+    label at line 5, columns 1 to 0: finally we got
+Begin snippet for bad_file.rs starting at line 6, column 1
+
+snippet line 6: 
+snippet line 7:     here
+    label at line 7, columns 5 to 8: finally we got
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::bad
+---- json
+{"message": "oops!","code": "oops::my::bad","severity": "error","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "this bit here","span": {"offset": 0,"length": 6}},{"label": "also this bit","span": {"offset": 11,"length": 4}},{"label": "finally we got","span": {"offset": 22,"length": 4}}],"related": []}

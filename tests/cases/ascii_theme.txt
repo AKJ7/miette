@@ -1,0 +1,46 @@
+theme ascii
+message oops!
+code oops
+severity warning
+name bad_file.rs
+source line1\n
+source line2\n
+source line3\n
+label 0 11 these
+label 12 0 here
+cause {
+message one
+cause {
+message two
+}
+}
+---- graphical
+\x1b[33moops\x1b[0m
+
+  \x1b[33m!\x1b[0m oops!
+\x1b[33m  |-> \x1b[0mone
+\x1b[33m  `-> \x1b[0mtwo
+   ,-[\x1b[36;1;4mbad_file.rs:1:1\x1b[0m]
+ \x1b[2m1\x1b[0m | \x1b[35;1m,\x1b[0m\x1b[35;1m-\x1b[0m\x1b[35;1m>\x1b[0m line1
+ \x1b[2m2\x1b[0m | \x1b[35;1m|\x1b[0m\x1b[35;1m-\x1b[0m\x1b[35;1m>\x1b[0m line2
+   : \x1b[35;1m`\x1b[0m\x1b[35;1m---\x1b[0m\x1b[35;1m-\x1b[0m \x1b[35;1mthese\x1b[0m
+ \x1b[2m3\x1b[0m |     line3
+   :     \x1b[33;1m^\x1b[0m
+   :     \x1b[33;1m`-- \x1b[33;1mhere\x1b[0m\x1b[0m
+   `----
+---- narrated
+oops!
+    Diagnostic severity: warning
+    Caused by: one
+    Caused by: two
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: line1
+    label starting at line 1, column 1: these
+snippet line 2: line2
+    label ending at line 2, column 5: these
+snippet line 3: line3
+    label at line 3, column 1: here
+diagnostic code: oops
+---- json
+{"message": "oops!","code": "oops","severity": "warning","causes": ["one","two"],"filename": "bad_file.rs","labels": [{"label": "these","span": {"offset": 0,"length": 11}},{"label": "here","span": {"offset": 12,"length": 0}}],"related": []}

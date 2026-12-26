@@ -1,0 +1,23 @@
+message エラー: 値が正しくありません
+name ソース.txt
+source 値 = "あいう"\n
+label 0 3 名前
+label 7 9 値
+---- graphical
+  × エラー: 値が正しくありません
+   ╭─[ソース.txt:1:1]
+ 1 │ 値 = "あいう"
+   · ─┬    ───┬──
+   ·  │       ╰── 値
+   ·  ╰── 名前
+   ╰────
+---- narrated
+エラー: 値が正しくありません
+    Diagnostic severity: error
+Begin snippet for ソース.txt starting at line 1, column 1
+
+snippet line 1: 値 = "あいう"
+    label at line 1, columns 1 to 2: 名前
+    label at line 1, columns 7 to 12: 値
+---- json
+{"message": "エラー: 値が正しくありません","severity": "error","causes": [],"filename": "ソース.txt","labels": [{"label": "名前","span": {"offset": 0,"length": 3}},{"label": "値","span": {"offset": 7,"length": 9}}],"related": []}

@@ -1,11 +1,35 @@
-error: unknown name
-  at main.rs:2:13: `z` - not defined
-error: unknown name
-  at main.rs:2:13: `z` - not defined
-error: unknown name
-  at main.rs:2:13: `z` - not defined
+  × unknown name
+   ╭─[main.rs:2:13]
+ 1 │ let x = 1;
+ 2 │ let y = x + z;
+   ·             ┬
+   ·             ╰── not defined
+   ╰────
+
+  × unknown name
+   ╭─[main.rs:2:13]
+ 1 │ let x = 1;
+ 2 │ let y = x + z;
+   ·             ┬
+   ·             ╰── not defined
+   ╰────
+
+  × unknown name
+   ╭─[main.rs:2:13]
+ 1 │ let x = 1;
+ 2 │ let y = x + z;
+   ·             ┬
+   ·             ╰── not defined
+   ╰────
+
 let x = 1;
 let y = x + z
 from line 1
-error: made when needed
-  at generated:2:1: `line` - here
+  × made when needed
+   ╭─[generated:2:1]
+ 1 │ line 1
+ 2 │ line 2
+   · ──┬─
+   ·   ╰── here
+ 3 │ line 3
+   ╰────

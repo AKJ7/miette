@@ -1,0 +1,12 @@
+links false
+message oops!
+url https://example.com
+---- graphical
+  × oops!
+---- narrated
+oops!
+    Diagnostic severity: error
+For more details, see:
+https://example.com
+---- json
+{"message": "oops!","severity": "error","causes": [],"url": "https://example.com","labels": [],"related": []}

@@ -1,0 +1,23 @@
+context_lines 0
+message oops!
+name f
+source one\n
+source two three\n
+source four\n
+label 8 5 here
+---- graphical
+  × oops!
+   ╭─[f:2:5]
+ 2 │ three
+   · ──┬──
+   ·   ╰── here
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for f starting at line 2, column 5
+
+snippet line 2: three
+    label at line 2, columns 1 to 5: here
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "f","labels": [{"label": "here","span": {"offset": 8,"length": 5}}],"related": []}

@@ -1,0 +1,29 @@
+# narrated: this library's output; miette panics
+width 200
+primary_span_start false
+message decoding error
+code decode_err
+source malformed\n
+source h\xf0\x93\x8aXYZ
+label 14 1 valid data here
+---- graphical
+decode_err
+
+  × decoding error
+   ╭────
+ 1 │ malformed
+ 2 │ h�XYZ
+   ·   ┬
+   ·   ╰── valid data here
+   ╰────
+---- narrated
+decoding error
+    Diagnostic severity: error
+Begin snippet starting at line 1, column 1
+
+snippet line 1: malformed
+snippet line 2: h�XYZ
+    label at line 2, column 3: valid data here
+diagnostic code: decode_err
+---- json
+{"message": "decoding error","code": "decode_err","severity": "error","causes": [],"filename": "","labels": [{"label": "valid data here","span": {"offset": 14,"length": 1}}],"related": []}

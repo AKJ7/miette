@@ -1,0 +1,43 @@
+message oops!
+code oops::my::bad
+help try doing it better next time?
+name bad_file.rs
+source line1\n
+source line2\n
+source line3\n
+source line4\n
+source line5\n
+label 0 30 block 1
+label 10 9 block 2
+---- graphical
+oops::my::bad
+
+  × oops!
+   ╭─[bad_file.rs:1:1]
+ 1 │ ╭──▶ line1
+ 2 │ │╭─▶ line2
+ 3 │ ││   line3
+ 4 │ │├─▶ line4
+   · │╰──── block 2
+ 5 │ ├──▶ line5
+   · ╰───── block 1
+   ╰────
+  help: try doing it better next time?
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: line1
+    label starting at line 1, column 1: block 1
+snippet line 2: line2
+    label starting at line 2, column 5: block 2
+snippet line 3: line3
+snippet line 4: line4
+    label ending at line 4, column 1: block 2
+snippet line 5: line5
+    label ending at line 5, column 5: block 1
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::bad
+---- json
+{"message": "oops!","code": "oops::my::bad","severity": "error","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "block 1","span": {"offset": 0,"length": 30}},{"label": "block 2","span": {"offset": 10,"length": 9}}],"related": []}

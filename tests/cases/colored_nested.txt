@@ -1,0 +1,44 @@
+theme unicode
+nested true
+width 60
+severity warning
+message several problems, in a sentence that needs more than one line of sixty
+diagnostic_source {
+message a cause in full, in a sentence that needs more than one line of sixty
+severity advice
+code cause
+}
+related {
+message a related one, in a sentence that needs more than one line of sixty
+code related
+}
+related {
+message the last
+}
+---- graphical
+  \x1b[33m⚠\x1b[0m several problems, in a sentence that needs more than
+  \x1b[33m│\x1b[0m one line of sixty
+\x1b[33m  ╰─▶ \x1b[0m\x1b[36mcause\x1b[0m
+\x1b[33m      \x1b[0m
+\x1b[33m      \x1b[0m  \x1b[36m☞\x1b[0m a cause in full, in a sentence that
+\x1b[33m      \x1b[0m  \x1b[36m│\x1b[0m needs more than one line of sixty
+\x1b[33m      \x1b[0m
+\x1b[33m  ├─▶ \x1b[0m\x1b[31mrelated\x1b[0m
+\x1b[33m  │   \x1b[0m
+\x1b[33m  │   \x1b[0m  \x1b[31m×\x1b[0m a related one, in a sentence that needs
+\x1b[33m  │   \x1b[0m  \x1b[31m│\x1b[0m more than one line of sixty
+\x1b[33m  ╰─▶ \x1b[0m  \x1b[31m×\x1b[0m the last
+---- narrated
+several problems, in a sentence that needs more than one line of sixty
+    Diagnostic severity: warning
+    Caused by: a cause in full, in a sentence that needs more than one line of sixty
+
+Error: a related one, in a sentence that needs more than one line of sixty
+    Diagnostic severity: error
+
+diagnostic code: related
+Error: the last
+    Diagnostic severity: error
+
+---- json
+{"message": "several problems, in a sentence that needs more than one line of sixty","severity": "warning","causes": ["a cause in full, in a sentence that needs more than one line of sixty"],"labels": [],"related": [{"message": "a related one, in a sentence that needs more than one line of sixty","code": "related","severity": "error","causes": [],"labels": [],"related": []},{"message": "the last","severity": "error","causes": [],"labels": [],"related": []}]}

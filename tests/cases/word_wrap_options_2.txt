@@ -1,0 +1,15 @@
+width 10
+message abcdefghijklmnopqrstuvwxyz
+---- graphical
+  × abcd
+  │ efgh
+  │ ijkl
+  │ mnop
+  │ qrst
+  │ uvwx
+  │ yz
+---- narrated
+abcdefghijklmnopqrstuvwxyz
+    Diagnostic severity: error
+---- json
+{"message": "abcdefghijklmnopqrstuvwxyz","severity": "error","causes": [],"labels": [],"related": []}

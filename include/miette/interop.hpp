@@ -36,6 +36,7 @@
 #include "detail/config.hpp"
 #include "detail/parts.hpp"
 #include "diagnostic.hpp"
+#include "format.hpp"
 #include "report.hpp"
 
 namespace miette {
@@ -48,7 +49,7 @@ concept error_enum = std::is_error_code_enum_v<E> || std::is_error_condition_enu
 /** @brief An error that isn't a diagnostic, but has a text. */
 template <class E>
 concept describable = std::is_object_v<E> && std::is_move_constructible_v<E> && !std::convertible_to<E, Report> &&
-                      (error_enum<E> || is_plain_text<E>());
+                      !std::same_as<E, DiagnosticRef> && (error_enum<E> || is_plain_text<E>());
 
 /** @brief A report of an error that isn't a diagnostic. */
 template <describable E>

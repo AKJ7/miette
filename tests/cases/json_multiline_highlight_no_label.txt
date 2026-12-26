@@ -1,0 +1,64 @@
+message wtf?!\nit broke :(
+code oops::my::bad
+help try doing it better next time?
+name bad_file.rs
+source line1\n
+source     line2\n
+source     line3\n
+source     line4\n
+source     line5\n
+source     
+label 0 50 block 1
+underline 10 9
+cause {
+message something went wrong\n\nHere's a more detailed explanation of everything that actually went wrong because it's actually important.\n
+cause {
+message very much went wrong
+}
+}
+---- graphical
+oops::my::bad
+
+  × wtf?!
+  │ it broke :(
+  ├─▶ something went wrong
+  │   
+  │   Here's a more detailed explanation of everything that actually went
+  │   wrong because it's actually important.
+  │   
+  ╰─▶ very much went wrong
+   ╭─[bad_file.rs:1:1]
+ 1 │ ╭──▶ line1
+ 2 │ │╭─▶     line2
+ 3 │ │╰─▶     line3
+ 4 │ │        line4
+ 5 │ │        line5
+ 6 │ ├──▶     
+   · ╰───── block 1
+   ╰────
+  help: try doing it better next time?
+---- narrated
+wtf?!
+it broke :(
+    Diagnostic severity: error
+    Caused by: something went wrong
+
+Here's a more detailed explanation of everything that actually went wrong because it's actually important.
+
+    Caused by: very much went wrong
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: line1
+    label starting at line 1, column 1: block 1
+snippet line 2:     line2
+    label starting at line 2, column 5
+snippet line 3:     line3
+    label ending at line 3, column 3
+snippet line 4:     line4
+snippet line 5:     line5
+snippet line 6:     
+    label ending at line 6, column 4: block 1
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::bad
+---- json
+{"message": "wtf?!\nit broke :(","code": "oops::my::bad","severity": "error","causes": ["something went wrong\n\nHere's a more detailed explanation of everything that actually went wrong because it's actually important.\n","very much went wrong"],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "block 1","span": {"offset": 0,"length": 50}},{"span": {"offset": 10,"length": 9}}],"related": []}

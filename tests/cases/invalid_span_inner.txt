@@ -1,0 +1,32 @@
+message oops outside!
+code oops::my::outer
+help help info
+name bad_file.rs
+source outer source
+label 0 6 outer label
+cause {
+message oops inside!
+}
+---- graphical
+oops::my::outer
+
+  × oops outside!
+  ╰─▶ oops inside!
+   ╭─[bad_file.rs:1:1]
+ 1 │ outer source
+   · ───┬──
+   ·    ╰── outer label
+   ╰────
+  help: help info
+---- narrated
+oops outside!
+    Diagnostic severity: error
+    Caused by: oops inside!
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: outer source
+    label at line 1, columns 1 to 6: outer label
+diagnostic help: help info
+diagnostic code: oops::my::outer
+---- json
+{"message": "oops outside!","code": "oops::my::outer","severity": "error","causes": ["oops inside!"],"help": "help info","filename": "bad_file.rs","labels": [{"label": "outer label","span": {"offset": 0,"length": 6}}],"related": []}

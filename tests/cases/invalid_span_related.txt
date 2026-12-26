@@ -1,0 +1,49 @@
+# narrated: this library's output; miette fails
+message oops outside!
+code oops::my::outer
+help help info
+name bad_file.rs
+source outer source
+label 0 6 outer label
+related {
+message oops inside!
+code oops::my::inner
+help help info
+name bad_file2.rs
+source related source
+label 60 6 inner label
+}
+---- graphical
+oops::my::outer
+
+  × oops outside!
+   ╭─[bad_file.rs:1:1]
+ 1 │ outer source
+   · ───┬──
+   ·    ╰── outer label
+   ╰────
+  help: help info
+
+Error: oops::my::inner
+
+  × oops inside!
+  [Failed to read contents for label `inner label` (offset: 60, length: 6): OutOfBounds]
+  help: help info
+---- narrated
+oops outside!
+    Diagnostic severity: error
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: outer source
+    label at line 1, columns 1 to 6: outer label
+diagnostic help: help info
+diagnostic code: oops::my::outer
+
+Error: oops inside!
+    Diagnostic severity: error
+
+Failed to read contents for label `inner label` (offset: 60, length: 6): The given offset is outside the bounds of its Source
+diagnostic help: help info
+diagnostic code: oops::my::inner
+---- json
+{"message": "oops outside!","code": "oops::my::outer","severity": "error","causes": [],"help": "help info","filename": "bad_file.rs","labels": [{"label": "outer label","span": {"offset": 0,"length": 6}}],"related": [{"message": "oops inside!","code": "oops::my::inner","severity": "error","causes": [],"help": "help info","filename": "","labels": [{"label": "inner label","span": {"offset": 60,"length": 6}}],"related": []}]}

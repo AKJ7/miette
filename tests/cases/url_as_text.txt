@@ -1,0 +1,19 @@
+links false
+message oops!
+code oops::my::bad
+url https://example.com
+help try doing it better next time?
+---- graphical
+oops::my::bad (https://example.com)
+
+  × oops!
+  help: try doing it better next time?
+---- narrated
+oops!
+    Diagnostic severity: error
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::bad
+For more details, see:
+https://example.com
+---- json
+{"message": "oops!","code": "oops::my::bad","severity": "error","causes": [],"url": "https://example.com","help": "try doing it better next time?","labels": [],"related": []}

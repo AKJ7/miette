@@ -74,10 +74,18 @@ MIETTE_CHECK_DIAGNOSTIC(DuplicateKey);
 ```
 
 ```text
-error[config::duplicate_key]: `port` is set twice
-  at app.toml:1:1: `port` - first set here
-  at app.toml:3:1: `port` - and again here
-  see: https://example.org/errors/duplicate_key
+config::duplicate_key (https://example.org/errors/duplicate_key)
+
+  × `port` is set twice
+   ╭─[app.toml:1:1]
+ 1 │ port = 80
+   · ──┬─
+   ·   ╰── first set here
+ 2 │ host = "a"
+ 3 │ port = "81"
+   · ──┬─
+   ·   ╰── and again here
+   ╰────
 ```
 
 The type stays an aggregate, so it can be made with braces. `MIETTE_LABELS` also takes a `SourceSpan` (a

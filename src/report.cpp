@@ -36,7 +36,9 @@ namespace {
 class WrapperNode : public ReportNode {
 public:
     explicit WrapperNode(std::unique_ptr<ReportNode> inner) noexcept
-        : ReportNode(inner->location()), inner_(std::move(inner)) {}
+        : ReportNode(inner->location()), inner_(std::move(inner)) {
+        set_handler(inner_->handler());
+    }
 
     [[nodiscard]] void* find(const void* tag) noexcept override { return inner_->find(tag); }
 
@@ -102,6 +104,12 @@ Report Report::msg(std::string message, std::source_location location) {
     return {MietteDiagnostic(std::move(message)), location};
 }
 
+void Report::capture_handler() {
+    if (!node_->handler()) {
+        node_->set_handler(detail::make_handler(node_->diagnostic()));
+    }
+}
+
 // --- context ------------------------------------------------------------------------------------
 
 Report Report::wrap_err(std::string message) && {
@@ -141,6 +149,16 @@ DiagnosticRef Report::root_cause() const {
         innermost = cause;
     }
     return innermost;
+}
+
+const ReportHandler& Report::handler() const noexcept {
+    assert(node_ != nullptr && "a moved-from Report was used");
+    return *node_->handler();
+}
+
+ReportHandler& Report::handler_mut() noexcept {
+    assert(node_ != nullptr && "a moved-from Report was used");
+    return *node_->handler();
 }
 
 std::source_location Report::location() const noexcept {

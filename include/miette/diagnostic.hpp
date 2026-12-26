@@ -222,6 +222,13 @@ public:
         return is<D>() ? static_cast<const D*>(object_) : nullptr;
     }
 
+    /** @cond MIETTE_INTERNAL */
+    /** @brief Whether both refer to the same object, as the same type. */
+    [[nodiscard]] bool same_as(DiagnosticRef other) const noexcept {
+        return object_ == other.object_ && table_->tag == other.table_->tag;
+    }
+    /** @endcond */
+
 private:
     const void* object_;                   ///< The diagnostic.
     const detail::DiagnosticTable* table_; ///< How to read it, for its type.

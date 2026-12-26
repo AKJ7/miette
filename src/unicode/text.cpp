@@ -121,6 +121,31 @@ std::size_t display_width(std::string_view text) noexcept {
     return width;
 }
 
+std::size_t string_width(std::string_view text) noexcept {
+    std::size_t width = 0;
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = next_grapheme(text, start);
+        const Decoded first = decode(text, start);
+        const bool pictographic = grapheme_class(first.c) == GraphemeClass::ExtendedPictographic ||
+                                  (first.c >= U'0' && first.c <= U'9') || first.c == U'#' || first.c == U'*';
+        if (first.c != U'\r' && first.c != U'\n' && (first.c < 0x20 || (first.c >= 0x7F && first.c < 0xA0))) {
+            ++width;
+        } else if (pictographic && text.substr(start + first.size, end - start - first.size).starts_with("\xEF\xB8\x8F")) {
+            width += 2; // U+FE0F asks for an emoji
+        } else if (char_width(first.c) == 2) {
+            width += 2; // what follows is drawn on it
+        } else {
+            for (std::size_t i = start; i < end;) {
+                const Decoded d = decode(text, i);
+                width += d.c == U'\r' && i + 1 == end ? 1 : char_width(d.c);
+                i += d.size;
+            }
+        }
+        start = end;
+    }
+    return width;
+}
+
 std::size_t VisualColumns::next(char32_t c) noexcept {
     std::size_t width = 0;
     if (escaped_) {

@@ -1,0 +1,37 @@
+message oops!
+severity error
+name issue
+source if true {\n
+source     a\n
+source } else {\n
+source     b\n
+source }
+label 0 32 big
+label 14 1 small
+---- graphical
+  × oops!
+   ╭─[issue:1:1]
+ 1 │ ╭─▶ if true {
+ 2 │ │       a
+   · │       ┬
+   · │       ╰── small
+ 3 │ │   } else {
+ 4 │ │       b
+ 5 │ ├─▶ }
+   · ╰──── big
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for issue starting at line 1, column 1
+
+snippet line 1: if true {
+    label starting at line 1, column 1: big
+snippet line 2:     a
+    label at line 2, column 5: small
+snippet line 3: } else {
+snippet line 4:     b
+snippet line 5: }
+    label ending at line 5, column 1: big
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "issue","labels": [{"label": "big","span": {"offset": 0,"length": 32}},{"label": "small","span": {"offset": 14,"length": 1}}],"related": []}

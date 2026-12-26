@@ -1,0 +1,26 @@
+message oops!
+name issue
+source this is the first line\n
+source this is the second line
+underline 2 4
+primary 24 4 nope
+---- graphical
+  × oops!
+   ╭─[issue:2:2]
+ 1 │ this is the first line
+   ·   ────
+ 2 │ this is the second line
+   ·  ──┬─
+   ·    ╰── nope
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for issue starting at line 1, column 1
+
+snippet line 1: this is the first line
+    label at line 1, columns 3 to 6
+snippet line 2: this is the second line
+    label at line 2, columns 2 to 5: nope
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "issue","labels": [{"span": {"offset": 2,"length": 4}},{"label": "nope","span": {"offset": 24,"length": 4}}],"related": []}

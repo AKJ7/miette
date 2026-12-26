@@ -1,0 +1,15 @@
+# narrated: this library's output; miette fails
+message a "quoted" \\ message\twith\nlines
+source x
+label 9 9 it's "here"\\
+---- graphical
+  × a "quoted" \ message	with
+  │ lines
+  [Failed to read contents for label `it's "here"\` (offset: 9, length: 9): OutOfBounds]
+---- narrated
+a "quoted" \ message	with
+lines
+    Diagnostic severity: error
+Failed to read contents for label `it's "here"\` (offset: 9, length: 9): The given offset is outside the bounds of its Source
+---- json
+{"message": "a \"quoted\" \\ message\twith\nlines","severity": "error","causes": [],"filename": "","labels": [{"label": "it's \"here\"\\","span": {"offset": 9,"length": 9}}],"related": []}

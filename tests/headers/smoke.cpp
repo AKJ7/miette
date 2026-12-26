@@ -4,6 +4,8 @@
 #include <miette/miette.hpp>
 
 #include <cstdio>
+#include <format>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -61,5 +63,19 @@ int main() {
     ok &= check(failed.error().into_result_error().to_string() == "failed to load: unexpected end", "chain");
     ok &= check(miette::into_diagnostic(std::errc::timed_out).is<std::errc>(), "into_diagnostic");
     ok &= check(miette::GraphicalTheme::ascii().styles.error.apply("x") == "\x1b[31mx\x1b[0m", "Style");
+
+    ok &= check(miette::set_hook([](miette::DiagnosticRef) { return std::make_unique<miette::JsonReportHandler>(); }).is_err(),
+                "set_hook");
+    ok &= check(std::format("{}", failed.error()) == "failed to load", "std::format");
+    ok &= check(!std::format("{:#}", failed.error()).empty() && !miette::render(bad).empty(), "render");
+    std::string drawn;
+    miette::GraphicalReportHandler(miette::GraphicalTheme::none()).render_report(drawn, bad);
+    ok &= check(drawn.find("this is a number") != std::string::npos, "GraphicalReportHandler");
+    std::string narrated;
+    miette::NarratableReportHandler().render_report(narrated, bad);
+    ok &= check(narrated.find("columns 11 to 13: this is a number") != std::string::npos, "NarratableReportHandler");
+    std::string listed;
+    miette::DebugReportHandler().render_report(listed, bad);
+    ok &= check(listed.starts_with("Diagnostic { message: "), "DebugReportHandler");
     return ok ? 0 : 1;
 }

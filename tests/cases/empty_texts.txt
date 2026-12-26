@@ -1,0 +1,37 @@
+message 
+code 
+help 
+name 
+source x
+label 0 1 
+related {
+message 
+}
+---- graphical
+
+
+  × 
+   ╭─[:1:1]
+ 1 │ x
+   · ┬
+   · ╰── 
+   ╰────
+  help: 
+
+Error: 
+  × 
+---- narrated
+
+    Diagnostic severity: error
+Begin snippet for  starting at line 1, column 1
+
+snippet line 1: x
+    label at line 1, column 1: 
+diagnostic help: 
+diagnostic code: 
+
+Error: 
+    Diagnostic severity: error
+
+---- json
+{"message": "","code": "","severity": "error","causes": [],"help": "","filename": "","labels": [{"label": "","span": {"offset": 0,"length": 1}}],"related": [{"message": "","severity": "error","causes": [],"filename": "","labels": [],"related": []}]}

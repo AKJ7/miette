@@ -1,0 +1,36 @@
+width 50
+message This is the parent error, the error withhhhh the children, kiddos, pups, as it were, and so on...
+code mama::error
+help try doing it better next time? I mean, you could have also done better thisssss time, but no?
+diagnostic_source {
+message Wah wah: I may be small, but I'll cause a proper bout of trouble — justt try wrapping this mess of a line, buddo!
+code baby::error
+help it cannot be helped... woulddddddd you really want to get rid of an error that's so cute?
+}
+---- graphical
+mama::error
+
+  × This is the parent error, the error withhhhh
+  │ the children, kiddos, pups, as it were, and
+  │ so on...
+  ╰─▶ baby::error
+      
+        × Wah wah: I may be small, but I'll
+        │ cause a proper bout of trouble — justt
+        │ try wrapping this mess of a line,
+        │ buddo!
+        help: it cannot be helped... woulddddddd
+              you really want to get rid of an
+              error that's so cute?
+      
+  help: try doing it better next time? I mean,
+        you could have also done better thisssss
+        time, but no?
+---- narrated
+This is the parent error, the error withhhhh the children, kiddos, pups, as it were, and so on...
+    Diagnostic severity: error
+    Caused by: Wah wah: I may be small, but I'll cause a proper bout of trouble — justt try wrapping this mess of a line, buddo!
+diagnostic help: try doing it better next time? I mean, you could have also done better thisssss time, but no?
+diagnostic code: mama::error
+---- json
+{"message": "This is the parent error, the error withhhhh the children, kiddos, pups, as it were, and so on...","code": "mama::error","severity": "error","causes": ["Wah wah: I may be small, but I'll cause a proper bout of trouble — justt try wrapping this mess of a line, buddo!"],"help": "try doing it better next time? I mean, you could have also done better thisssss time, but no?","labels": [],"related": []}

@@ -61,6 +61,14 @@ struct Decoded {
 [[nodiscard]] std::size_t display_width(std::string_view text) noexcept;
 
 /**
+ * @brief The columns the `unicode-width` crate gives a whole string: like `display_width`, but an emoji
+ * sequence takes 2, and control characters, those of escape sequences included, take 1.
+ *
+ * The crate's rules for ligatures of a few scripts, such as Arabic, aren't here.
+ */
+[[nodiscard]] std::size_t string_width(std::string_view text) noexcept;
+
+/**
  * @brief Counts the columns of a line of source code, character by character, with tabs.
  *
  * @code

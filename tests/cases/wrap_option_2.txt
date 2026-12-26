@@ -1,0 +1,10 @@
+width 15
+wrap_lines false
+message abc def ghi jkl mno pqr stu vwx yz abc def ghi jkl mno pqr stu vwx yz
+---- graphical
+  × abc def ghi jkl mno pqr stu vwx yz abc def ghi jkl mno pqr stu vwx yz
+---- narrated
+abc def ghi jkl mno pqr stu vwx yz abc def ghi jkl mno pqr stu vwx yz
+    Diagnostic severity: error
+---- json
+{"message": "abc def ghi jkl mno pqr stu vwx yz abc def ghi jkl mno pqr stu vwx yz","severity": "error","causes": [],"labels": [],"related": []}

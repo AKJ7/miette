@@ -1,0 +1,23 @@
+message pointing
+code pointing_at
+source höööt!
+label 7 1 something of interest
+---- graphical
+pointing_at
+
+  × pointing
+   ╭────
+ 1 │ höööt!
+   ·     ┬
+   ·     ╰── something of interest
+   ╰────
+---- narrated
+pointing
+    Diagnostic severity: error
+Begin snippet starting at line 1, column 1
+
+snippet line 1: höööt!
+    label at line 1, column 5: something of interest
+diagnostic code: pointing_at
+---- json
+{"message": "pointing","code": "pointing_at","severity": "error","causes": [],"filename": "","labels": [{"label": "something of interest","span": {"offset": 7,"length": 1}}],"related": []}

@@ -1,0 +1,10 @@
+message oops!
+name f
+source unused\n
+---- graphical
+  × oops!
+---- narrated
+oops!
+    Diagnostic severity: error
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [],"related": []}

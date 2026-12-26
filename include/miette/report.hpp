@@ -47,6 +47,7 @@
 #include "diagnostic.hpp"
 #include "labeled_span.hpp"
 #include "miette_diagnostic.hpp"
+#include "report_handler.hpp"
 #include "source_code.hpp"
 
 namespace miette {
@@ -74,8 +75,14 @@ public:
     /** @brief Where the report was made. */
     [[nodiscard]] std::source_location location() const noexcept { return location_; }
 
+    /** @brief What prints the report; null only until a `Report` owns the node. */
+    [[nodiscard]] const std::shared_ptr<ReportHandler>& handler() const noexcept { return handler_; }
+    /** @brief Sets what prints the report. */
+    void set_handler(std::shared_ptr<ReportHandler> handler) noexcept { handler_ = std::move(handler); }
+
 private:
     std::source_location location_;
+    std::shared_ptr<ReportHandler> handler_; ///< Shared by a node and its wrappers.
 };
 
 /** @brief A diagnostic. */
@@ -260,7 +267,9 @@ public:
         requires detail::reportable<std::remove_cvref_t<D>>
     Report(D&& diagnostic, // NOLINT(google-explicit-constructor)
            std::source_location location = std::source_location())
-        : node_(std::make_unique<detail::DiagnosticNode<std::remove_cvref_t<D>>>(std::forward<D>(diagnostic), location)) {}
+        : node_(std::make_unique<detail::DiagnosticNode<std::remove_cvref_t<D>>>(std::forward<D>(diagnostic), location)) {
+        capture_handler();
+    }
 
     /**
      * @brief Owns an error of the `result` package: its messages become causes of each other, and its notes
@@ -270,7 +279,9 @@ public:
      */
     template <class Kind>
     Report(result::BasicError<Kind> error) // NOLINT(google-explicit-constructor)
-        : node_(std::make_unique<detail::ErrorNode<Kind>>(std::move(error))) {}
+        : node_(std::make_unique<detail::ErrorNode<Kind>>(std::move(error))) {
+        capture_handler();
+    }
 
     Report(const Report&) = delete;
     Report(Report&&) noexcept = default;
@@ -365,6 +376,11 @@ public:
     /** @brief The innermost cause: what went wrong first. */
     [[nodiscard]] DiagnosticRef root_cause() const MIETTE_LIFETIMEBOUND;
 
+    /** @brief What prints the report: what the hook made for it (see `set_hook`). */
+    [[nodiscard]] const ReportHandler& handler() const noexcept MIETTE_LIFETIMEBOUND;
+    /** @brief What prints the report, to change it. */
+    [[nodiscard]] ReportHandler& handler_mut() noexcept MIETTE_LIFETIMEBOUND;
+
     /** @brief Where the report was made; `line() == 0` when that isn't known (a converted error). */
     [[nodiscard]] std::source_location location() const noexcept;
 
@@ -414,17 +430,21 @@ public:
 #endif
 
     /** @cond MIETTE_INTERNAL */
-    explicit Report(std::unique_ptr<detail::ReportNode> node) noexcept : node_(std::move(node)) {}
+    explicit Report(std::unique_ptr<detail::ReportNode> node) : node_(std::move(node)) { capture_handler(); }
     /** @brief `ReportNode::find`. */
     [[nodiscard]] void* find(const void* tag) const noexcept {
         assert(node_ != nullptr && "a moved-from Report was used");
         return node_->find(tag);
     }
+    /** @brief `ReportNode::handler`. */
+    [[nodiscard]] const std::shared_ptr<ReportHandler>& node_handler() const noexcept { return node_->handler(); }
     /** @endcond */
 
 private:
     /** @brief `with_source_code`, when it is known how to keep the source. */
     Report with_shared_source(std::shared_ptr<const SourceCode> source) &&;
+    /** @brief Asks the hook for a handler, unless the node has one already. */
+    void capture_handler();
 
     std::unique_ptr<detail::ReportNode> node_; ///< Null only when moved from.
 };

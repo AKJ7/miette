@@ -1,0 +1,21 @@
+theme none
+message oops!
+severity advice
+source one two three\n
+label 4 3 this
+---- graphical
+  > oops!
+   ,----
+ 1 | one two three
+   :     ^|^
+   :      `-- this
+   `----
+---- narrated
+oops!
+    Diagnostic severity: advice
+Begin snippet starting at line 1, column 1
+
+snippet line 1: one two three
+    label at line 1, columns 5 to 7: this
+---- json
+{"message": "oops!","severity": "advice","causes": [],"filename": "","labels": [{"label": "this","span": {"offset": 4,"length": 3}}],"related": []}

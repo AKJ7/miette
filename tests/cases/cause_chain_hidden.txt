@@ -1,0 +1,27 @@
+cause_chain false
+message outer
+cause {
+message inner
+}
+related {
+message related
+cause {
+message its cause
+}
+}
+---- graphical
+  × outer
+
+Error: 
+  × related
+  ╰─▶ its cause
+---- narrated
+outer
+    Diagnostic severity: error
+
+Error: related
+    Diagnostic severity: error
+
+    Caused by: its cause
+---- json
+{"message": "outer","severity": "error","causes": ["inner"],"labels": [],"related": [{"message": "related","severity": "error","causes": ["its cause"],"labels": [],"related": []}]}

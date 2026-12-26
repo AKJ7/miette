@@ -1,14 +1,45 @@
-warning[config::unknown_key]: unknown key `prot`
+config::unknown_key
+
+  ⚠ unknown key `prot`
   help: did you mean `port`?
-error[config::duplicate_key]: `port` is set twice
-  at app.toml:1:1: `port` - first set here
-  at app.toml:3:1: `port` - and again here
-  see: https://example.org/errors/duplicate_key
-error: wrong type
-  at app.toml:3:8: `"81"` - expected a number, found a string
-error[C4716]: the function must return a value
-error[lib::parse]: expected a value
+
+config::duplicate_key (https://example.org/errors/duplicate_key)
+
+  × `port` is set twice
+   ╭─[app.toml:1:1]
+ 1 │ port = 80
+   · ──┬─
+   ·   ╰── first set here
+ 2 │ host = "a"
+ 3 │ port = "81"
+   · ──┬─
+   ·   ╰── and again here
+   ╰────
+
+  × wrong type
+   ╭─[app.toml:3:8]
+ 2 │ host = "a"
+ 3 │ port = "81"
+   ·        ──┬─
+   ·          ╰── expected a number, found a string
+   ╰────
+
+C4716
+
+  × the function must return a value
+
+lib::parse
+
+  × expected a value
   help: look at line 3
-error[config::port]: the port is out of range
-  at app.toml:1:8: `80` - this one
+
+config::port
+
+  × the port is out of range
+   ╭─[app.toml:1:8]
+ 1 │ port = 80
+   ·        ─┬
+   ·         ╰── this one
+ 2 │ host = "a"
+   ╰────
   help: use a port from 1 to 65535

@@ -1,0 +1,37 @@
+message oops!
+code oops::my::bad
+help try doing it better next time?
+name bad_file.rs
+source source\n
+source   text\n
+source     here
+label 0 8 this bit here
+label 10 10 also this bit
+---- graphical
+oops::my::bad
+
+  × oops!
+   ╭─[bad_file.rs:1:1]
+ 1 │ ╭──▶ source
+ 2 │ ├──▶   text
+   · ╰───── this bit here
+ 3 │ ├──▶     here
+   · ╰───── also this bit
+   ╰────
+  help: try doing it better next time?
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: source
+    label starting at line 1, column 1: this bit here
+snippet line 2:   text
+    label ending at line 2, column 1: this bit here
+    label starting at line 2, column 4: also this bit
+snippet line 3:     here
+    label ending at line 3, column 6: also this bit
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::bad
+---- json
+{"message": "oops!","code": "oops::my::bad","severity": "error","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "this bit here","span": {"offset": 0,"length": 8}},{"label": "also this bit","span": {"offset": 10,"length": 10}}],"related": []}

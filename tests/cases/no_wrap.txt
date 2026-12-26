@@ -1,0 +1,28 @@
+wrap_lines false
+width 20
+message a long message\n\nwith an empty line in it that is not wrapped
+help and help\nthat has lines
+cause {
+message cause\n\nwith lines
+}
+---- graphical
+  × a long message
+  │
+  │ with an empty line in it that is not wrapped
+  ╰─▶ cause
+
+      with lines
+  help: and help
+        that has lines
+---- narrated
+a long message
+
+with an empty line in it that is not wrapped
+    Diagnostic severity: error
+    Caused by: cause
+
+with lines
+diagnostic help: and help
+that has lines
+---- json
+{"message": "a long message\n\nwith an empty line in it that is not wrapped","severity": "error","causes": ["cause\n\nwith lines"],"help": "and help\nthat has lines","labels": [],"related": []}

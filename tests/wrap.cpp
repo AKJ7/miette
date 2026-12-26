@@ -11,8 +11,8 @@
 using miette::wrap::fill;
 using miette::wrap::indent;
 using miette::wrap::Options;
-using miette::wrap::WordSeparator;
-using miette::wrap::WordSplitter;
+using miette::WordSeparator;
+using miette::WordSplitter;
 
 namespace {
 

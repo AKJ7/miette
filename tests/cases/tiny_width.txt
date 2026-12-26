@@ -1,0 +1,72 @@
+# graphical: this library's output; miette panics
+width 3
+message oops! this is wide
+code tiny
+help help me
+name f
+source some source code\n
+label 5 6 source
+cause {
+message because
+}
+diagnostic_source {
+message full
+}
+---- graphical
+tiny
+
+  × 
+  │ o
+  │ o
+  │ p
+  │ s
+  │ !
+  │ t
+  │ h
+  │ i
+  │ s
+  │ i
+  │ s
+  │ w
+  │ i
+  │ d
+  │ e
+  ╰─▶ 
+      ×
+      
+      │
+      f
+      
+      │
+      u
+      
+      │
+      l
+      
+      │
+      l
+      
+   ╭─[f:1:6]
+ 1 │ some source code
+   ·      ───┬──
+   ·         ╰── source
+   ╰────
+  help: 
+        h
+        e
+        l
+        p
+        m
+        e
+---- narrated
+oops! this is wide
+    Diagnostic severity: error
+    Caused by: full
+Begin snippet for f starting at line 1, column 1
+
+snippet line 1: some source code
+    label at line 1, columns 6 to 11: source
+diagnostic help: help me
+diagnostic code: tiny
+---- json
+{"message": "oops! this is wide","code": "tiny","severity": "error","causes": ["full"],"help": "help me","filename": "f","labels": [{"label": "source","span": {"offset": 5,"length": 6}}],"related": []}

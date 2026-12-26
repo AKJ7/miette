@@ -1,0 +1,20 @@
+message outer
+cause {
+message middle\nof two lines
+cause {
+message inner
+}
+}
+---- graphical
+  × outer
+  ├─▶ middle
+  │   of two lines
+  ╰─▶ inner
+---- narrated
+outer
+    Diagnostic severity: error
+    Caused by: middle
+of two lines
+    Caused by: inner
+---- json
+{"message": "outer","severity": "error","causes": ["middle\nof two lines","inner"],"labels": [],"related": []}

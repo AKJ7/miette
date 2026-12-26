@@ -1,0 +1,42 @@
+theme unicode
+message oops!
+source line1\n
+source line2\n
+source line3\n
+source line4\n
+source line5\n
+label 0 23 outer
+label 6 11 inner\nwith two lines
+underline 12 17
+---- graphical
+  \x1b[31m×\x1b[0m oops!
+   ╭─[1:1]
+ \x1b[2m1\x1b[0m │ \x1b[35;1m╭\x1b[0m\x1b[35;1m───\x1b[0m\x1b[35;1m▶\x1b[0m line1
+ \x1b[2m2\x1b[0m │ \x1b[35;1m│\x1b[0m\x1b[33;1m╭\x1b[0m\x1b[33;1m──\x1b[0m\x1b[33;1m▶\x1b[0m line2
+ \x1b[2m3\x1b[0m │ \x1b[35;1m│\x1b[0m\x1b[33;1m├\x1b[0m\x1b[33;1m──\x1b[0m\x1b[33;1m▶\x1b[0m line3
+   · \x1b[35;1m│\x1b[0m\x1b[33;1m╰\x1b[0m\x1b[33;1m───\x1b[0m\x1b[33;1m┤\x1b[0m \x1b[33;1minner\x1b[0m
+   · \x1b[35;1m│\x1b[0m    \x1b[33;1m│\x1b[0m \x1b[33;1mwith two lines\x1b[0m
+ \x1b[2m4\x1b[0m │ \x1b[35;1m├\x1b[0m\x1b[35;1m───\x1b[0m\x1b[35;1m▶\x1b[0m line4
+   · \x1b[35;1m╰\x1b[0m\x1b[35;1m─────\x1b[0m\x1b[35;1m─\x1b[0m \x1b[35;1mouter\x1b[0m
+ \x1b[2m5\x1b[0m │ \x1b[32;1m╰\x1b[0m\x1b[32;1m───\x1b[0m\x1b[32;1m▶\x1b[0m line5
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet starting at line 1, column 1
+
+snippet line 1: line1
+    label starting at line 1, column 1: outer
+snippet line 2: line2
+    label starting at line 2, column 1: inner
+with two lines
+snippet line 3: line3
+    label ending at line 3, column 5: inner
+with two lines
+    label starting at line 3, column 1
+snippet line 4: line4
+    label ending at line 4, column 5: outer
+snippet line 5: line5
+    label ending at line 5, column 5
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [{"label": "outer","span": {"offset": 0,"length": 23}},{"label": "inner\nwith two lines","span": {"offset": 6,"length": 11}},{"span": {"offset": 12,"length": 17}}],"related": []}

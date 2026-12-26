@@ -1,0 +1,46 @@
+message oops!
+source a\n
+source b\n
+source c\n
+source d\n
+source e\n
+source f\n
+label 0 11 one
+label 2 7 two
+label 4 1 three
+label 4 3 four
+---- graphical
+  × oops!
+   ╭─[1:1]
+ 1 │ ╭───▶ a
+ 2 │ │╭──▶ b
+ 3 │ ││╭─▶ c
+   · │││   ┬
+   · │││   ╰── three
+ 4 │ ││├─▶ d
+   · ││╰──── four
+ 5 │ │├──▶ e
+   · │╰───── two
+ 6 │ ├───▶ f
+   · ╰────── one
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet starting at line 1, column 1
+
+snippet line 1: a
+    label starting at line 1, column 1: one
+snippet line 2: b
+    label starting at line 2, column 1: two
+snippet line 3: c
+    label at line 3, column 1: three
+    label starting at line 3, column 1: four
+snippet line 4: d
+    label ending at line 4, column 1: four
+snippet line 5: e
+    label ending at line 5, column 1: two
+snippet line 6: f
+    label ending at line 6, column 1: one
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [{"label": "one","span": {"offset": 0,"length": 11}},{"label": "two","span": {"offset": 2,"length": 7}},{"label": "three","span": {"offset": 4,"length": 1}},{"label": "four","span": {"offset": 4,"length": 3}}],"related": []}

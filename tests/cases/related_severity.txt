@@ -1,0 +1,130 @@
+message oops!
+code oops::my::bad
+help try doing it better next time?
+name bad_file.rs
+source source\n
+source   text\n
+source     here
+label 9 4 this bit here
+related {
+message oops!
+code oops::my::related::error
+help try doing it better next time?
+severity error
+name bad_file.rs
+source source\n
+source   text\n
+source     here
+label 0 6 this bit here
+}
+related {
+message oops!
+code oops::my::related::warning
+help try doing it better next time?
+severity warning
+name bad_file.rs
+source source\n
+source   text\n
+source     here
+label 0 6 this bit here
+}
+related {
+message oops!
+code oops::my::related::advice
+help try doing it better next time?
+severity advice
+name bad_file.rs
+source source\n
+source   text\n
+source     here
+label 0 6 this bit here
+}
+---- graphical
+oops::my::bad
+
+  × oops!
+   ╭─[bad_file.rs:2:3]
+ 1 │ source
+ 2 │   text
+   ·   ──┬─
+   ·     ╰── this bit here
+ 3 │     here
+   ╰────
+  help: try doing it better next time?
+
+Error: oops::my::related::error
+
+  × oops!
+   ╭─[bad_file.rs:1:1]
+ 1 │ source
+   · ───┬──
+   ·    ╰── this bit here
+ 2 │   text
+   ╰────
+  help: try doing it better next time?
+
+Warning: oops::my::related::warning
+
+  ⚠ oops!
+   ╭─[bad_file.rs:1:1]
+ 1 │ source
+   · ───┬──
+   ·    ╰── this bit here
+ 2 │   text
+   ╰────
+  help: try doing it better next time?
+
+Advice: oops::my::related::advice
+
+  ☞ oops!
+   ╭─[bad_file.rs:1:1]
+ 1 │ source
+   · ───┬──
+   ·    ╰── this bit here
+ 2 │   text
+   ╰────
+  help: try doing it better next time?
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: source
+snippet line 2:   text
+    label at line 2, columns 3 to 6: this bit here
+snippet line 3:     here
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::bad
+
+Error: oops!
+    Diagnostic severity: error
+
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: source
+    label at line 1, columns 1 to 6: this bit here
+snippet line 2:   text
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::related::error
+Warning: oops!
+    Diagnostic severity: warning
+
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: source
+    label at line 1, columns 1 to 6: this bit here
+snippet line 2:   text
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::related::warning
+Advice: oops!
+    Diagnostic severity: advice
+
+Begin snippet for bad_file.rs starting at line 1, column 1
+
+snippet line 1: source
+    label at line 1, columns 1 to 6: this bit here
+snippet line 2:   text
+diagnostic help: try doing it better next time?
+diagnostic code: oops::my::related::advice
+---- json
+{"message": "oops!","code": "oops::my::bad","severity": "error","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "this bit here","span": {"offset": 9,"length": 4}}],"related": [{"message": "oops!","code": "oops::my::related::error","severity": "error","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "this bit here","span": {"offset": 0,"length": 6}}],"related": []},{"message": "oops!","code": "oops::my::related::warning","severity": "warning","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "this bit here","span": {"offset": 0,"length": 6}}],"related": []},{"message": "oops!","code": "oops::my::related::advice","severity": "advice","causes": [],"help": "try doing it better next time?","filename": "bad_file.rs","labels": [{"label": "this bit here","span": {"offset": 0,"length": 6}}],"related": []}]}

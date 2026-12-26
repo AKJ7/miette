@@ -1,8 +1,21 @@
 ok: example.org:8080
-error[config::port]: failed to load `bad.conf`
-  caused by: the port is invalid
-  at bad.conf:2:8: `eighty` - not a number
+config::port
+
+  × failed to load `bad.conf`
+  ╰─▶ the port is invalid
+   ╭─[bad.conf:2:8]
+ 1 │ host = example.org
+ 2 │ port = eighty
+   ·        ───┬──
+   ·           ╰── not a number
+   ╰────
   help: write it in digits
-error[config::missing]: failed to load `empty.conf`
-  caused by: `host` is missing
-error[generic::2]: No such file or directory
+
+config::missing
+
+  × failed to load `empty.conf`
+  ╰─▶ `host` is missing
+
+generic::2
+
+  × No such file or directory

@@ -61,6 +61,22 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `GraphicalTheme`, `ThemeCharacters`, `ThemeStyles` | same | `GraphicalTheme::default()` is `GraphicalTheme::detect()` |
 | `owo_colors::Style` | `Style` | a plain struct: `{.foreground = AnsiColor::Red, .bold = true}`. `downgraded(level)` is an addition |
 
+## Printing
+
+| Rust | C++ | Notes |
+| --- | --- | --- |
+| `{:?}` of a `Report` | `std::format("{:?}", report)` or `{:#}`, `miette::render(report)` | see [printing reports](rendering.md) |
+| `{}` of a `Report` | `std::format("{}", report)`, `std::cout << report` | there is no format for the messages on one line; `into_result_error()` has it |
+| `eprintln!("{:?}", report)` | `miette::eprint(report)` | |
+| `ReportHandler` | same, an abstract class | `debug` and `display` append to a string. `track_caller` isn't there: see `Report::location` |
+| `set_hook`, `InstallError` | same | the hook is any callable |
+| `Report::handler`, `handler_mut` | same | |
+| `MietteHandler`, `MietteHandlerOpts` | same | the default handler asks the terminal when it prints, not when the report is made |
+| `GraphicalReportHandler::new_themed(theme)` | `GraphicalReportHandler(theme)` | `tab_width` is `with_tab_width`; the other options have the same names |
+| `NarratableReportHandler`, `DebugReportHandler` | same | |
+| `JSONReportHandler` | `JsonReportHandler`, or the same | |
+| `textwrap::WordSeparator`, `WordSplitter` | `WordSeparator`, `WordSplitter` | without the custom ones |
+
 ## `#[derive(Diagnostic)]`
 
 | Rust | C++ |
@@ -81,9 +97,6 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 
 ## Not there yet
 
-- `ReportHandler`, `MietteHandler`, `MietteHandlerOpts`, `set_hook` and `Report::handler`
-- `GraphicalReportHandler`, `NarratableReportHandler`, `JSONReportHandler` and `DebugReportHandler`; printing a
-  `Report`
 - `set_panic_hook`
 - `Highlighter` and syntax highlighting
 

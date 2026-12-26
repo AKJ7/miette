@@ -1,10 +1,33 @@
-error[form::invalid]: 2 fields are invalid
-  error: `name` is empty
-  error: `age` is invalid
-    at form:2:5: `-3` - not allowed
-error: the form wasn't sent
-  caused by: 2 fields are invalid
-  error[form::invalid]: 2 fields are invalid
-    error: `name` is empty
-    error: `age` is invalid
-      at form:2:5: `-3` - not allowed
+form::invalid
+
+  × 2 fields are invalid
+
+Error: 
+  × `name` is empty
+
+Error: 
+  × `age` is invalid
+   ╭─[form:2:5]
+ 1 │ name=
+ 2 │ age=-3
+   ·     ─┬
+   ·      ╰── not allowed
+   ╰────
+
+  × the form wasn't sent
+  ╰─▶ form::invalid
+      
+        × 2 fields are invalid
+      
+      Error:
+        × `name` is empty
+      
+      Error:
+        × `age` is invalid
+         ╭─[form:2:5]
+       1 │ name=
+       2 │ age=-3
+         ·     ─┬
+         ·      ╰── not allowed
+         ╰────
+      

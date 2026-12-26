@@ -4,9 +4,8 @@ Diagnostic library for C++20 in the spirit of Rust's [miette](https://docs.rs/mi
 carry a message, a code, a severity, help, a URL, the source code they are about and labelled spans
 in it.
 
-It is in development. Diagnostics can be defined, built, returned as a `Report` and read; rendering them
-like Rust's miette isn't there yet, so for now you print them yourself, as `examples/support/print.hpp`
-does.
+It is in development. Diagnostics can be defined, built, returned as a `Report` and printed, and look like those of
+Rust's miette 7.6, byte for byte. Printing the error `main` returns, and syntax highlighting, aren't there yet.
 
 ```cpp
 #include <miette/miette.hpp>
@@ -31,8 +30,15 @@ const BadVersion bad_version{miette::NamedSource("cx.toml", text), {text.find("1
 Printed by the example `basics`:
 
 ```text
-error[cx::manifest::bad_version]: the version must be a string
-  at cx.toml:2:11: `1.0` - this is a number
+cx::manifest::bad_version
+
+  × the version must be a string
+   ╭─[cx.toml:2:11]
+ 1 │ name = "demo"
+ 2 │ version = 1.0
+   ·           ─┬─
+   ·            ╰── this is a number
+   ╰────
   help: quote it: version = "1.0"
 ```
 
@@ -42,6 +48,8 @@ error[cx::manifest::bad_version]: the version must be a string
   URL, source code, labels, related diagnostics and causes are found by name, as functions or data
   members. `diagnostic_traits` does it for types you can't change, and exceptions and `std::error_code`
   are diagnostics already. Examples: `basics`, `defining`.
+- **Drawn for the terminal.** Colors, Unicode, links and the width are those the terminal has. There are also sentences for
+  screen readers, JSON for other programs, and handlers of your own. Example: `rendering`.
 - **Diagnostics built on the spot.** `MIETTE_DIAGNOSTIC(code = "...", "bad {}", x)` with a format string
   checked at compile time, or `MietteDiagnostic` with `with_code`, `with_label` and the like.
 - **One error type to return.** `Report` owns a diagnostic of any type in one pointer. Messages can be put on
@@ -91,6 +99,8 @@ miette = { path = "../miette" }
   `docs/reports.md` has the rest: causes, downcasts, and errors of other libraries.
 - **Offsets and lengths are in bytes.** `miette::SourceOffset::from_location(text, line, column)` converts
   from a line and a column.
+- **Print a report** with `miette::eprint(report)`, or `std::format("{:#}", report)`. `docs/rendering.md` shows how to change
+  what it looks like.
 - **Read a diagnostic** through `miette::DiagnosticRef`, a reference to one of any type. Every diagnostic and
   every `Report` converts to it:
 
@@ -114,6 +124,7 @@ Run one with `cx run --example <name>`:
 | `reports` | causes, downcasts and locations |
 | `related` | several problems at once, and a cause with labels of its own |
 | `interop` | error codes, exceptions, strings, `result::Error` and `std::expected` |
+| `rendering` | printing, the handlers and their options, and the hook |
 | `source_code` | who owns the text, lines and columns, your own `SourceCode` |
 | `themes` | the ready-made themes, and changing one |
 

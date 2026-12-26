@@ -1,0 +1,16 @@
+width 10
+break_words false
+message 12 123 1234 12345 123456 1234567 1234567890
+---- graphical
+  × 12
+  │ 123
+  │ 1234
+  │ 12345
+  │ 123456
+  │ 1234567
+  │ 1234567890
+---- narrated
+12 123 1234 12345 123456 1234567 1234567890
+    Diagnostic severity: error
+---- json
+{"message": "12 123 1234 12345 123456 1234567 1234567890","severity": "error","causes": [],"labels": [],"related": []}

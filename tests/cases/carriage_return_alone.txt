@@ -1,0 +1,26 @@
+message oops!
+source one\rtwo\n
+source three\r
+label 4 3 here
+label 8 5 there
+---- graphical
+  × oops!
+   ╭─[2:1]
+ 1 │ onetwo
+   ·    ─┬─
+   ·     ╰── here
+ 1 │ three
+   · ──┬──
+   ·   ╰── there
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet starting at line 1, column 1
+
+snippet line 1: onetwo
+    label at line 1, columns 5 to 7: here
+snippet line 1: three
+    label at line 1, columns 1 to 5: there
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [{"label": "here","span": {"offset": 4,"length": 3}},{"label": "there","span": {"offset": 8,"length": 5}}],"related": []}

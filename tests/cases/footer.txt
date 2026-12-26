@@ -1,0 +1,26 @@
+footer see the manual for more
+width 30
+message oops!
+help fix it
+related {
+message related
+}
+---- graphical
+  × oops!
+  help: fix it
+
+Error: 
+  × related
+
+  see the manual for more
+---- narrated
+oops!
+    Diagnostic severity: error
+diagnostic help: fix it
+
+Error: related
+    Diagnostic severity: error
+
+see the manual for more
+---- json
+{"message": "oops!","severity": "error","causes": [],"help": "fix it","labels": [],"related": [{"message": "related","severity": "error","causes": [],"labels": [],"related": []}]}

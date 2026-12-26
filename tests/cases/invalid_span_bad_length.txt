@@ -1,0 +1,21 @@
+# narrated: this library's output; miette fails
+message oops!
+code oops::my::bad
+help help info
+name bad_file.rs
+source blabla blibli
+label 0 50 1st
+---- graphical
+oops::my::bad
+
+  × oops!
+  [Failed to read contents for label `1st` (offset: 0, length: 50): OutOfBounds]
+  help: help info
+---- narrated
+oops!
+    Diagnostic severity: error
+Failed to read contents for label `1st` (offset: 0, length: 50): The given offset is outside the bounds of its Source
+diagnostic help: help info
+diagnostic code: oops::my::bad
+---- json
+{"message": "oops!","code": "oops::my::bad","severity": "error","causes": [],"help": "help info","filename": "","labels": [{"label": "1st","span": {"offset": 0,"length": 50}}],"related": []}

@@ -1,0 +1,23 @@
+tab_width 8
+message oops!
+source \tif x\t{ }\n
+label 1 2 indented
+label 6 1 after a tab
+---- graphical
+  × oops!
+   ╭────
+ 1 │         if x    { }
+   ·         ─┬      ┬
+   ·          │      ╰── after a tab
+   ·          ╰── indented
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet starting at line 1, column 1
+
+snippet line 1: 	if x	{ }
+    label at line 1, columns 2 to 3: indented
+    label at line 1, column 7: after a tab
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [{"label": "indented","span": {"offset": 1,"length": 2}},{"label": "after a tab","span": {"offset": 6,"length": 1}}],"related": []}

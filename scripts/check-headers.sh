@@ -88,6 +88,11 @@ misuse "error" 'miette::Result<int> f() { MIETTE_BAIL("{} {}", 1); }'
 misuse "error" 'struct Opaque {}; miette::Report f() { return miette::into_diagnostic(Opaque{}); }'
 misuse "error" 'miette::Report f(miette::DiagnosticRef d) { return d; }'
 misuse "error" 'result::Error f(miette::Report r) { return r; }'
+misuse "error" 'miette::Report f(miette::DiagnosticRef d) { return miette::into_diagnostic(d); }'
+misuse "error" 'miette::Result<int> g(); result::Result<int> f() { RESULT_TRY_ASSIGN(int i, g()); return result::Ok(i); }'
+# What a report can't be formatted with.
+misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:>10}", r); }'
+misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:##}", r); }'
 misuse "are option names here" 'auto f(int code) { return MIETTE_DIAGNOSTIC("exit code {}", code); }'
 echo "ok"
 

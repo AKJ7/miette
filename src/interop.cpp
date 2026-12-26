@@ -14,7 +14,9 @@ class SharedNode final : public detail::ReportNode {
 public:
     /** @param report the report, with its owner. */
     explicit SharedNode(std::shared_ptr<Report> report) noexcept
-        : ReportNode(report->location()), report_(std::move(report)) {}
+        : ReportNode(report->location()), report_(std::move(report)) {
+        set_handler(report_->node_handler());
+    }
 
     [[nodiscard]] DiagnosticRef diagnostic() const noexcept override { return report_->diagnostic(); }
     [[nodiscard]] void* find(const void* tag) noexcept override { return report_->find(tag); }

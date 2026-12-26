@@ -91,13 +91,25 @@ return parse(text).map_err([&](miette::Report report) {
 ```
 
 ```text
-error[config::port]: failed to load `bad.conf`
-  caused by: the port is invalid
-  at bad.conf:2:8: `eighty` - not a number
+config::port
+
+  × failed to load `bad.conf`
+  ╰─▶ the port is invalid
+   ╭─[bad.conf:2:8]
+ 1 │ host = example.org
+ 2 │ port = eighty
+   ·        ───┬──
+   ·           ╰── not a number
+   ╰────
   help: write it in digits
 ```
 
 A diagnostic that has source code already keeps it. The order of `with_source_code` and `wrap_err` doesn't matter.
+
+## Printing one
+
+`miette::eprint(report)` prints everything about a report, and `std::cout << report` its message. See
+[printing reports](rendering.md).
 
 ## Looking into one
 

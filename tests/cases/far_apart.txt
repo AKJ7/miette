@@ -1,0 +1,46 @@
+message oops!
+name f
+source 1\n
+source 2\n
+source 3\n
+source 4\n
+source 5\n
+source 6\n
+source 7\n
+source 8\n
+source 9\n
+source 10\n
+label 2 1 two
+label 18 2 ten
+---- graphical
+  × oops!
+   ╭─[f:2:1]
+ 1 │ 1
+ 2 │ 2
+   · ┬
+   · ╰── two
+ 3 │ 3
+   ╰────
+    ╭─[f:10:1]
+  9 │ 9
+ 10 │ 10
+    · ─┬
+    ·  ╰── ten
+    ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for f starting at line 1, column 1
+
+snippet line 1: 1
+snippet line 2: 2
+    label at line 2, column 1: two
+snippet line 3: 3
+    label at line 3, columns 2 to 1: ten
+Begin snippet for f starting at line 9, column 1
+
+snippet line 9: 9
+snippet line 10: 10
+    label at line 10, columns 1 to 2: ten
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "f","labels": [{"label": "two","span": {"offset": 2,"length": 1}},{"label": "ten","span": {"offset": 18,"length": 2}}],"related": []}

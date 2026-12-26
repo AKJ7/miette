@@ -1,0 +1,14 @@
+# narrated: this library's output; miette fails
+theme unicode
+message oops!
+source short
+label 100 3 far away
+---- graphical
+  \x1b[31m×\x1b[0m oops!
+  [\x1b[31mFailed to read contents for label\x1b[0m `\x1b[36;1;4mfar away\x1b[0m` (offset: \x1b[36;1;4m100\x1b[0m, length: \x1b[36;1;4m3\x1b[0m): \x1b[33mOutOfBounds\x1b[0m]
+---- narrated
+oops!
+    Diagnostic severity: error
+Failed to read contents for label `far away` (offset: 100, length: 3): The given offset is outside the bounds of its Source
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [{"label": "far away","span": {"offset": 100,"length": 3}}],"related": []}

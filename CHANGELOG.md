@@ -28,9 +28,13 @@
   that throw; and `into_result_error` and `throw_` for the way back.
 - `Style`, `Color`, `ThemeCharacters`, `ThemeStyles` and `GraphicalTheme`, with miette's ready-made
   themes.
-- For the renderer to come: display widths, grapheme clusters and line wrapping as in the crates miette
-  uses, and detection of a terminal's colors, Unicode, links and width.
-- Guides in `docs/`: defining diagnostics, returning reports, and a reference for people who know Rust's
+- `GraphicalReportHandler`, which draws a diagnostic with its causes, labelled source code, help and related
+  diagnostics; `NarratableReportHandler`, which describes it in sentences for screen readers; and `JsonReportHandler`. Their
+  output is that of miette 7.6 for the same diagnostic and options.
+- `ReportHandler`, `set_hook`, `Report::handler`, and `MietteHandler` with `MietteHandlerOpts`: the default handler, which
+  chooses colors, characters, links and the width for the terminal.
+- Printing: `render`, `eprint`, `std::format` with `{}`, `{:#}` and `{:?}`, and `<<`; and `DebugReportHandler`.
+- Guides in `docs/`: defining diagnostics, returning reports, printing them, and a reference for people who know Rust's
   miette. Examples, run with `cx run --example <name>`.
 
 ### Changed

@@ -1,0 +1,41 @@
+context_lines 3
+message oops!
+source 1\n
+source 2\n
+source 3\n
+source 4\n
+source 5\n
+source 6\n
+source 7\n
+source 8\n
+source 9\n
+source 10\n
+label 10 1 six
+---- graphical
+  × oops!
+   ╭─[6:1]
+ 3 │ 3
+ 4 │ 4
+ 5 │ 5
+ 6 │ 6
+   · ┬
+   · ╰── six
+ 7 │ 7
+ 8 │ 8
+ 9 │ 9
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet starting at line 3, column 1
+
+snippet line 3: 3
+snippet line 4: 4
+snippet line 5: 5
+snippet line 6: 6
+    label at line 6, column 1: six
+snippet line 7: 7
+snippet line 8: 8
+snippet line 9: 9
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "","labels": [{"label": "six","span": {"offset": 10,"length": 1}}],"related": []}

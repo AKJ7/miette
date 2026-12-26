@@ -1,0 +1,24 @@
+message oops!
+severity error
+name issue
+source this is the first line\n
+source this is the second line
+label 23 0 This bit here
+---- graphical
+  × oops!
+   ╭─[issue:2:1]
+ 1 │ this is the first line
+ 2 │ this is the second line
+   · ▲
+   · ╰── This bit here
+   ╰────
+---- narrated
+oops!
+    Diagnostic severity: error
+Begin snippet for issue starting at line 1, column 1
+
+snippet line 1: this is the first line
+snippet line 2: this is the second line
+    label at line 2, column 1: This bit here
+---- json
+{"message": "oops!","severity": "error","causes": [],"filename": "issue","labels": [{"label": "This bit here","span": {"offset": 23,"length": 0}}],"related": []}

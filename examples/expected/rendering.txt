@@ -1,0 +1,57 @@
+failed to load the package
+
+cx::manifest::bad_version
+
+  × failed to load the package
+  ╰─▶ the version must be a string
+   ╭─[cx.toml:3:11]
+ 1 │ [package]
+ 2 │ name = "demo"
+ 3 │ version = 1.0
+   ·           ─┬─
+   ·            ╰── this is a number
+ 4 │ standard = 20
+   ╰────
+  help: quote it: version = "1.0"
+
+cx::manifest::bad_version
+
+  × the version must be a string
+   ╭─[cx.toml:3:11]
+ 1 │ [package]
+ 2 │ name = "demo"
+ 3 │ version = 1.0
+   ·           ─┬─
+   ·            ╰── this is a number
+ 4 │ standard = 20
+   ╰────
+  help: quote it: version = "1.0"
+
+cx::manifest::bad_version
+
+  x the version must be a string
+   ,-[cx.toml:3:11]
+ 2 | name = "demo"
+ 3 | version = 1.0
+   :           ^|^
+   :            `-- this is a number
+ 4 | standard = 20
+   `----
+  help: quote it: version = "1.0"
+
+failed to load the package
+    Diagnostic severity: error
+Begin snippet for cx.toml starting at line 2, column 1
+
+snippet line 2: name = "demo"
+snippet line 3: version = 1.0
+    label at line 3, columns 11 to 13: this is a number
+snippet line 4: standard = 20
+diagnostic help: quote it: version = "1.0"
+diagnostic code: cx::manifest::bad_version
+
+{"message": "the version must be a string","code": "cx::manifest::bad_version","severity": "error","causes": [],"help": "quote it: version = \"1.0\"","filename": "cx.toml","labels": [{"label": "this is a number","span": {"offset": 34,"length": 3}}],"related": []}
+
+Diagnostic { message: "only a message", severity: "Error" }
+
+cx::manifest::bad_version: failed to load the package

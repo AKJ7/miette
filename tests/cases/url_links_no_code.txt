@@ -1,0 +1,16 @@
+message oops!
+url https://example.com
+help try doing it better next time?
+---- graphical
+\x1b]8;;https://example.com\x1b\(link)\x1b]8;;\x1b\
+
+  × oops!
+  help: try doing it better next time?
+---- narrated
+oops!
+    Diagnostic severity: error
+diagnostic help: try doing it better next time?
+For more details, see:
+https://example.com
+---- json
+{"message": "oops!","severity": "error","causes": [],"url": "https://example.com","help": "try doing it better next time?","labels": [],"related": []}

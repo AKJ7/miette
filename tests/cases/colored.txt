@@ -1,0 +1,57 @@
+theme unicode
+footer the end
+message the version must be a string
+code cx::manifest::bad_version
+url https://example.com
+help quote it: version = "1.0"
+name cx.toml
+source [package]\n
+source name = "demo"\n
+source version = 1.0\n
+source standard = 20\n
+label 24 8 this name\nis taken
+primary 33 7 the key
+underline 43 3
+cause {
+message a plain cause that is long enough to be wrapped at eighty columns, even with the color codes
+}
+---- graphical
+\x1b]8;;https://example.com\x1b\\x1b[31mcx::manifest::bad_version \x1b[0m\x1b[36;1;4m(link)\x1b[0m\x1b]8;;\x1b\
+
+  \x1b[31m×\x1b[0m the version must be a string
+\x1b[31m  ╰─▶ \x1b[0ma plain cause that is long enough to be wrapped at eighty columns, even
+\x1b[31m      \x1b[0mwith the color codes
+   ╭─[\x1b[36;1;4mcx.toml:3:10\x1b[0m]
+ \x1b[2m2\x1b[0m │     name = "demo"
+ \x1b[2m3\x1b[0m │ \x1b[33;1m╭\x1b[0m\x1b[33;1m─\x1b[0m\x1b[33;1m▶\x1b[0m version = 1.0
+   · \x1b[33;1m│\x1b[0m   \x1b[35;1m────┬───\x1b[0m
+   · \x1b[33;1m│\x1b[0m       \x1b[35;1m╰─┤ \x1b[35;1mthis name\x1b[0m\x1b[0m
+   · \x1b[33;1m│\x1b[0m       \x1b[35;1m  │ \x1b[35;1mis taken\x1b[0m\x1b[0m
+ \x1b[2m4\x1b[0m │ \x1b[33;1m├\x1b[0m\x1b[33;1m─\x1b[0m\x1b[33;1m▶\x1b[0m standard = 20
+   · \x1b[33;1m╰\x1b[0m\x1b[33;1m───\x1b[0m\x1b[32;1m     ───\x1b[0m
+   · \x1b[33;1m╰\x1b[0m\x1b[33;1m───\x1b[0m\x1b[33;1m─\x1b[0m \x1b[33;1mthe key\x1b[0m
+   ╰────
+\x1b[36m  help: \x1b[0mquote it: version = "1.0"
+
+  the end
+---- narrated
+the version must be a string
+    Diagnostic severity: error
+    Caused by: a plain cause that is long enough to be wrapped at eighty columns, even with the color codes
+Begin snippet for cx.toml starting at line 2, column 1
+
+snippet line 2: name = "demo"
+snippet line 3: version = 1.0
+    label at line 3, columns 1 to 8: this name
+is taken
+    label starting at line 3, column 10: the key
+snippet line 4: standard = 20
+    label ending at line 4, column 2: the key
+    label at line 4, columns 6 to 8
+diagnostic help: quote it: version = "1.0"
+diagnostic code: cx::manifest::bad_version
+For more details, see:
+https://example.com
+the end
+---- json
+{"message": "the version must be a string","code": "cx::manifest::bad_version","severity": "error","causes": ["a plain cause that is long enough to be wrapped at eighty columns, even with the color codes"],"url": "https://example.com","help": "quote it: version = \"1.0\"","filename": "cx.toml","labels": [{"label": "this name\nis taken","span": {"offset": 24,"length": 8}},{"label": "the key","span": {"offset": 33,"length": 7}},{"span": {"offset": 43,"length": 3}}],"related": []}
