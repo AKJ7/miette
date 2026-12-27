@@ -94,4 +94,40 @@ struct Line {
 /** @brief The labels of a diagnostic, by offset. */
 [[nodiscard]] std::vector<LabeledSpan> sorted_labels(DiagnosticRef diagnostic);
 
+/** @brief The span of a label. */
+[[nodiscard]] inline const SourceSpan& span_of(const LabeledSpan& label) noexcept { return label.inner(); }
+
+/**
+ * @brief Finds the labels that can have something to do with a line, for lines from top to bottom, without looking at
+ * every label for every line.
+ *
+ * @tparam Label a type with a `span_of`.
+ */
+template <class Label>
+class LabelsByLine {
+public:
+    /** @param labels the labels, by offset. */
+    explicit LabelsByLine(const std::vector<Label>& labels) noexcept : labels_(labels) {}
+
+    /** @brief The labels that touch the line or its ends, in their order, and at the end of the file all after it. */
+    const std::vector<const Label*>& on(const Line& line) {
+        std::erase_if(open_, [&](const Label* label) { return end_of(span_of(*label)) < line.offset; });
+        for (; next_ < labels_.size(); ++next_) {
+            const SourceSpan& span = span_of(labels_[next_]);
+            if (span.offset() > line.offset + line.length && !line.at_end_of_file) {
+                break;
+            }
+            if (end_of(span) >= line.offset) {
+                open_.push_back(&labels_[next_]);
+            }
+        }
+        return open_;
+    }
+
+private:
+    const std::vector<Label>& labels_;
+    std::size_t next_ = 0;            ///< The first label that is after the lines so far.
+    std::vector<const Label*> open_; ///< The labels before it that aren't over yet.
+};
+
 } // namespace miette::render

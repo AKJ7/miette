@@ -4,10 +4,14 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <limits>
 #include <memory>
+#include <random>
 #include <string>
+#include <thread>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include <miette/miette.hpp>
@@ -292,6 +296,84 @@ TEST(NamedSource, UserSource) {
     const auto error = source.read_span({101, 1}, 0, 0);
     ASSERT_TRUE(error.is_err());
     EXPECT_EQ(error.unwrap_err(), miette::MietteError::io("no more digits"));
+}
+
+// --- long texts ---------------------------------------------------------------------------------
+
+/** @brief A text with every kind of line end, long enough that a source remembers where its lines are. */
+std::string long_text(const char* end) {
+    constexpr std::array<const char*, 8> parts{"ab", "\n", "\r\n", "\r", "\n\n", "x", "\r\r\n", "word "};
+    std::string text;
+    std::mt19937 random(7);
+    while (text.size() < 5000) {
+        text += parts[random() % parts.size()];
+    }
+    return text + end;
+}
+
+TEST(TextSource, RereadingALongTextChangesNothing) {
+    for (const char* end : {"", "\n", "\r", "\r\n", "end"}) {
+        const std::string text = long_text(end);
+        // Reading all of it more than once makes the source look for the lines.
+        const TextSource remembers(text);
+        ASSERT_TRUE(remembers.read_span({0, text.size()}, 0, 0).is_ok());
+        ASSERT_TRUE(remembers.read_span({0, text.size()}, 0, 0).is_ok());
+
+        std::vector<std::size_t> offsets{0, 1, 2, 2500, max_size};
+        for (std::size_t offset = 2600; offset < text.size() + 3; offset += offset < 2640 || offset > text.size() - 12 ? 1U : 97U) {
+            offsets.push_back(offset);
+        }
+        for (const std::size_t offset : offsets) {
+            for (const std::size_t length : {std::size_t{0}, std::size_t{1}, std::size_t{2}, std::size_t{7}, std::size_t{400},
+                                             text.size(), max_size}) {
+                for (const auto& [before, after] : {std::pair<std::size_t, std::size_t>{0, 0}, {1, 1}, {3, 0}, {0, 2}, {max_size, max_size}}) {
+                    const TextSource fresh(text); // its first read goes through the text
+                    const auto expected = fresh.read_span({offset, length}, before, after);
+                    const auto actual = remembers.read_span({offset, length}, before, after);
+                    ASSERT_EQ(actual.is_ok(), expected.is_ok()) << offset << '+' << length;
+                    if (expected.is_ok()) {
+                        const miette::SpanContents& a = **actual;
+                        const miette::SpanContents& e = **expected;
+                        ASSERT_TRUE(a.data() == e.data() && a.span() == e.span() && a.line() == e.line() &&
+                                    a.column() == e.column() && a.line_count() == e.line_count())
+                            << offset << '+' << length << " with " << before << " and " << after << " lines around it";
+                    }
+                }
+            }
+        }
+    }
+}
+
+TEST(TextSource, CopiesOfALongTextReadTheSame) {
+    const std::string text = long_text("");
+    TextSource source(text);
+    for (int i = 0; i < 3; ++i) {
+        ASSERT_TRUE(source.read_span({0, text.size()}, 0, 0).is_ok());
+    }
+    const TextSource copy = source;
+    EXPECT_EQ(copy.read_span({4000, 3}, 1, 1).unwrap()->line(), source.read_span({4000, 3}, 1, 1).unwrap()->line());
+
+    source = TextSource(std::string(4999, '\n') + "last");
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_EQ(source.read_span({4999, 4}, 0, 0).unwrap()->line(), 4999U);
+    }
+}
+
+TEST(TextSource, ThreadsCanShareALongText) {
+    const TextSource source(std::string(5000, '\n') + "last");
+    std::vector<std::thread> threads;
+    std::vector<std::size_t> lines(4);
+    for (std::size_t& line : lines) {
+        threads.emplace_back([&] {
+            for (int i = 0; i < 20; ++i) {
+                line = source.read_span({5000, 4}, 0, 0).unwrap()->line();
+            }
+        });
+    }
+    for (std::thread& thread : threads) {
+        thread.join();
+    }
+    EXPECT_EQ(lines, std::vector<std::size_t>(4, 5000));
 }
 
 // --- SpanContents and MietteError ---------------------------------------------------------------

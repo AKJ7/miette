@@ -83,6 +83,7 @@ MIETTE_DETAIL_PART(labels);
 MIETTE_DETAIL_PART(related);
 MIETTE_DETAIL_PART(diagnostic_source);
 MIETTE_DETAIL_PART(source);
+MIETTE_DETAIL_PART(exit_code);
 
 #undef MIETTE_DETAIL_PART
 
@@ -161,6 +162,12 @@ template <text V>
 /** @brief A `Severity`, or an optional one. */
 template <class V>
 concept severity_value = std::convertible_to<V, std::optional<Severity>>;
+
+// --- exit status --------------------------------------------------------------------------------
+
+/** @brief An exit status, or an optional one. */
+template <class V>
+concept exit_status = std::convertible_to<V, std::optional<int>>;
 
 // --- source code --------------------------------------------------------------------------------
 

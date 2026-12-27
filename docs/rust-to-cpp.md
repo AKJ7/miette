@@ -75,6 +75,8 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `GraphicalReportHandler::new_themed(theme)` | `GraphicalReportHandler(theme)` | `tab_width` is `with_tab_width`; the other options have the same names |
 | `NarratableReportHandler`, `DebugReportHandler` | same | |
 | `JSONReportHandler` | `JsonReportHandler`, or the same | |
+| `fn main() -> miette::Result<()>` | `RESULT_MAIN(run)` | see [how a program ends](ending.md). A diagnostic can choose the exit status, which is an addition |
+| `set_panic_hook` | same | also prints uncaught exceptions; without backtraces |
 | `textwrap::WordSeparator`, `WordSplitter` | `WordSeparator`, `WordSplitter` | without the custom ones |
 
 ## `#[derive(Diagnostic)]`
@@ -97,7 +99,7 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 
 ## Not there yet
 
-- `set_panic_hook`
 - `Highlighter` and syntax highlighting
+- Backtraces
 
 `Report::new_boxed` isn't ported.

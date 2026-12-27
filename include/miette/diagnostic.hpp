@@ -17,6 +17,7 @@
  * | `related()`           | a range of other diagnostics                         | none               |
  * | `diagnostic_source()` | the cause, itself a diagnostic to show in full       | `source()`         |
  * | `source()`            | the cause, of which the message is shown             | `diagnostic_source()` |
+ * | `exit_code()`         | the status a program ending with it exits with       | none, which means 1 |
  *
  * - `message()`, `code()`, `help()` and `url()` return a string or anything `std::format` takes, or
  *   a `std::optional` of that.
@@ -25,6 +26,8 @@
  * - `source_code()`, `diagnostic_source()` and `source()` refer to something the diagnostic keeps:
  *   they return a pointer (null for none) or a reference, and the last two also a `DiagnosticRef`.
  * - `related()` returns diagnostics, pointers to diagnostics, or `DiagnosticRef`s.
+ * - `exit_code()` returns an `int` or an optional one. A `static constexpr int exit_code` works too; a data member of
+ *   each object doesn't, because it is usually the status of some other program.
  *
  * `MIETTE_CHECK_DIAGNOSTIC(T)` reports members with the wrong type.
  */
@@ -132,6 +135,7 @@ struct DiagnosticTable {
     void (*related)(const void*, Visitor);
     std::optional<DiagnosticRef> (*diagnostic_source)(const void*);
     std::optional<DiagnosticRef> (*source)(const void*);
+    std::optional<int> (*exit_code)(const void*);
 };
 
 /** @brief Its address identifies `T`. Not const, so no linker merges the tags of two types. */
@@ -207,6 +211,8 @@ public:
     [[nodiscard]] std::optional<DiagnosticRef> diagnostic_source() const { return table_->diagnostic_source(object_); }
     /** @brief The cause, if there is one. */
     [[nodiscard]] std::optional<DiagnosticRef> source() const { return table_->source(object_); }
+    /** @brief The status a program that ends with this error exits with, if the diagnostic says: see `RESULT_MAIN`. */
+    [[nodiscard]] std::optional<int> exit_code() const { return table_->exit_code(object_); }
 
     // --- the original type ----------------------------------------------------------------------
 
@@ -370,6 +376,22 @@ MIETTE_DETAIL_HAS_FUNCTION(related, related_values)
 MIETTE_DETAIL_HAS_FUNCTION(diagnostic_source, diagnostic_ref)
 MIETTE_DETAIL_HAS_FUNCTION(source, diagnostic_ref)
 
+/**
+ * @brief Whether `T` says which status a program exits with: a function, or a static data member. Another data member
+ * called `exit_code` is usually the status of some other program.
+ */
+template <class T>
+constexpr bool has_exit_code() {
+    if constexpr (exit_code_part::in_traits<T> || exit_code_part::is_function<T>) {
+        return part_counts<exit_code_part, T, exit_status<part_t<exit_code_part, T>>>;
+    } else if constexpr (exit_code_part::is_data<T>) {
+        return requires { requires !std::is_member_pointer_v<decltype(&T::exit_code)>; } &&
+               exit_status<part_t<exit_code_part, T>>;
+    } else {
+        return false;
+    }
+}
+
 #undef MIETTE_DETAIL_HAS
 #undef MIETTE_DETAIL_HAS_FUNCTION
 
@@ -519,9 +541,19 @@ struct Erased {
         }
     }
 
+    static std::optional<int> exit_code(const void* object) {
+        if constexpr (has_exit_code<T>()) {
+            static_assert(exit_status<part_t<exit_code_part, T>>,
+                          "a diagnostic's exit_code() must return an int or a std::optional of one");
+            return exit_code_part::get(self(object));
+        } else {
+            return std::nullopt;
+        }
+    }
+
     /** @brief What a `DiagnosticRef` to a `T` points to. */
     static constexpr DiagnosticTable table{&type_tag<T>, &message, &code,    &severity,          &help,  &url,
-                                           &source_code, &labels,  &related, &diagnostic_source, &source};
+                                           &source_code, &labels,  &related, &diagnostic_source, &source, &exit_code};
 };
 
 /** @brief The part has a usable type, or isn't there. */
@@ -546,6 +578,8 @@ template <class V>
 struct UsableLabels : std::bool_constant<label_values<V>> {};
 template <class V>
 struct UsableRelated : std::bool_constant<related_values<V>> {};
+template <class V>
+struct UsableStatus : std::bool_constant<exit_status<V>> {};
 template <class V>
 struct UsableCause : std::bool_constant<diagnostic_ref<V>> {};
 
@@ -582,6 +616,9 @@ consteval bool check_diagnostic() {
                   "a diagnostic's diagnostic_source must be a member function: diagnostic_source()");
     static_assert(diagnostic_source_part::is_data<T> || part_is_fine<diagnostic_source_part, T, UsableCause>(),
                   "a diagnostic's diagnostic_source() must return " MIETTE_DETAIL_CAUSE_TYPES);
+    static_assert(!exit_code_part::is_not_const<T>, "a diagnostic's exit_code() must be const");
+    static_assert(exit_code_part::is_data<T> || part_is_fine<exit_code_part, T, UsableStatus>(),
+                  "a diagnostic's exit_code() must return an int or a std::optional of one");
     static_assert(!source_part::is_not_const<T>, "a diagnostic's source() must be const");
     // A data member called `source` is common, and usually something else: a path, or the source code.
     static_assert(source_part::is_data<T> || part_is_fine<source_part, T, UsableCause>(),
@@ -628,6 +665,8 @@ public:
     [[nodiscard]] virtual std::optional<DiagnosticRef> diagnostic_source() const;
     /** @brief The cause, which this diagnostic keeps; `diagnostic_source()` by default. */
     [[nodiscard]] virtual std::optional<DiagnosticRef> source() const;
+    /** @brief The status a program that ends with this error exits with; none (which means 1) by default. */
+    [[nodiscard]] virtual std::optional<int> exit_code() const;
 
 protected:
     DiagnosticBase() = default;

@@ -10,6 +10,14 @@
 
 #include "term/terminal.hpp"
 
+#if defined(_WIN32)
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <fcntl.h>
+#include <io.h>
+#include <windows.h>
+#endif
+
 namespace term = miette::term;
 using miette::ColorLevel;
 using term::Console;
@@ -153,5 +161,41 @@ TEST(TerminalOutput, WritesToFiles) {
     EXPECT_EQ(text, "a─b");
     std::fclose(stream);
 }
+
+#if defined(_WIN32)
+
+// A console with an old code page, as cmd.exe has it.
+TEST(WindowsConsole, ShowsColorsAndMoreThanAscii) {
+    if (GetConsoleWindow() == nullptr) {
+        AllocConsole(); // fails when there is one without a window, which is as good
+    }
+    const HANDLE screen = CreateConsoleScreenBuffer(GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                                    nullptr, CONSOLE_TEXTMODE_BUFFER, nullptr);
+    if (screen == INVALID_HANDLE_VALUE) {
+        GTEST_SKIP() << "there is no console";
+    }
+    std::FILE* stream = _fdopen(_open_osfhandle(reinterpret_cast<intptr_t>(screen), _O_TEXT), "w");
+    ASSERT_NE(stream, nullptr);
+    const UINT code_page = GetConsoleOutputCP();
+    SetConsoleOutputCP(437);
+
+    const Console console = term::console(stream);
+    EXPECT_TRUE(console.is_terminal && console.is_windows && console.has_escapes);
+    EXPECT_FALSE(console.is_utf8);
+    DWORD mode = 0;
+    EXPECT_NE(GetConsoleMode(screen, &mode), 0);
+    EXPECT_NE(mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING, 0U);
+
+    EXPECT_TRUE(term::write(stream, "\xC3\x97 \xE2\x94\x80\xE2\x96\xB6 x"));
+    wchar_t cells[6] = {};
+    DWORD count = 0;
+    EXPECT_NE(ReadConsoleOutputCharacterW(screen, cells, 6, COORD{0, 0}, &count), 0);
+    EXPECT_EQ(std::wstring(cells, count), L"\u00D7 \u2500\u25B6 x");
+
+    SetConsoleOutputCP(code_page);
+    std::fclose(stream);
+}
+
+#endif
 
 } // namespace

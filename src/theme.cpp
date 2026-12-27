@@ -163,37 +163,40 @@ Style Style::downgraded(ColorLevel level) const noexcept {
 
 // --- characters ---------------------------------------------------------------------------------
 
+// Written byte for byte: MSVC only reads a source file as UTF-8 when it is told to, and a project that uses this
+// library may not do that.
+
 ThemeCharacters ThemeCharacters::unicode() {
     return {
-        .hbar = "─",
-        .vbar = "│",
-        .xbar = "┼",
-        .vbar_break = "·",
-        .uarrow = "▲",
-        .rarrow = "▶",
-        .ltop = "╭",
-        .mtop = "┬",
-        .rtop = "╮",
-        .lbot = "╰",
-        .rbot = "╯",
-        .mbot = "┴",
+        .hbar = "\xE2\x94\x80", // ─
+        .vbar = "\xE2\x94\x82", // │
+        .xbar = "\xE2\x94\xBC", // ┼
+        .vbar_break = "\xC2\xB7", // ·
+        .uarrow = "\xE2\x96\xB2", // ▲
+        .rarrow = "\xE2\x96\xB6", // ▶
+        .ltop = "\xE2\x95\xAD", // ╭
+        .mtop = "\xE2\x94\xAC", // ┬
+        .rtop = "\xE2\x95\xAE", // ╮
+        .lbot = "\xE2\x95\xB0", // ╰
+        .rbot = "\xE2\x95\xAF", // ╯
+        .mbot = "\xE2\x94\xB4", // ┴
         .lbox = "[",
         .rbox = "]",
-        .lcross = "├",
-        .rcross = "┤",
-        .underbar = "┬",
-        .underline = "─",
-        .error = "×",
-        .warning = "⚠",
-        .advice = "☞",
+        .lcross = "\xE2\x94\x9C", // ├
+        .rcross = "\xE2\x94\xA4", // ┤
+        .underbar = "\xE2\x94\xAC", // ┬
+        .underline = "\xE2\x94\x80", // ─
+        .error = "\xC3\x97", // ×
+        .warning = "\xE2\x9A\xA0", // ⚠
+        .advice = "\xE2\x98\x9E", // ☞
     };
 }
 
 ThemeCharacters ThemeCharacters::emoji() {
     ThemeCharacters characters = unicode();
-    characters.error = "💥";
-    characters.warning = "⚠️";
-    characters.advice = "💡";
+    characters.error = "\xF0\x9F\x92\xA5"; // 💥
+    characters.warning = "\xE2\x9A\xA0\xEF\xB8\x8F"; // ⚠️
+    characters.advice = "\xF0\x9F\x92\xA1"; // 💡
     return characters;
 }
 

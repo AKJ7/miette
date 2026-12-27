@@ -370,6 +370,8 @@ public:
     [[nodiscard]] std::optional<DiagnosticRef> diagnostic_source() const MIETTE_LIFETIMEBOUND;
     /** @brief The cause, if there is one. */
     [[nodiscard]] std::optional<DiagnosticRef> source() const MIETTE_LIFETIMEBOUND;
+    /** @brief The status a program that ends with this error exits with, if the diagnostic says. */
+    [[nodiscard]] std::optional<int> exit_code() const;
 
     /** @brief The diagnostic and its causes, outermost first. */
     [[nodiscard]] Chain chain() const noexcept MIETTE_LIFETIMEBOUND;
@@ -448,6 +450,14 @@ private:
 
     std::unique_ptr<detail::ReportNode> node_; ///< Null only when moved from.
 };
+
+/** @cond MIETTE_INTERNAL */
+/**
+ * @brief How `result` describes a report in the message of `unwrap()` and the like, which it finds by the name of this
+ * function: in full, as Rust's `{:?}` does.
+ */
+MIETTE_EXPORT void debug_write(std::string& out, const Report& report);
+/** @endcond */
 
 /** @brief Another name for `Report`, as in Rust. */
 using Error = Report;

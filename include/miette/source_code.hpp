@@ -5,10 +5,12 @@
  */
 #pragma once
 
+#include <atomic>
 #include <concepts>
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -142,6 +144,35 @@ protected:
     SourceCode& operator=(SourceCode&&) = default;
 };
 
+/** @cond MIETTE_INTERNAL */
+namespace detail {
+
+/** @brief Where the lines of a long text start, found when it is read so often that this pays. For all threads. */
+class MIETTE_EXPORT LineIndex {
+public:
+    LineIndex() noexcept = default;
+    /** @brief An empty index: the other one stays with its text. */
+    LineIndex(const LineIndex& /*other*/) noexcept {}
+    /** @brief Empties the index, for a new text. */
+    LineIndex& operator=(const LineIndex& other) noexcept;
+    ~LineIndex();
+
+    /**
+     * @brief The offsets where the lines start, or nothing as long as reading without them costs less.
+     *
+     * @param text the text, always the same.
+     * @param cost the bytes that reading without the index would go through.
+     */
+    [[nodiscard]] std::span<const std::size_t> starts(std::string_view text, std::size_t cost) const;
+
+private:
+    mutable std::atomic<const std::vector<std::size_t>*> starts_ = nullptr;
+    mutable std::atomic<std::size_t> spent_ = 0; ///< The costs so far.
+};
+
+} // namespace detail
+/** @endcond */
+
 /**
  * @brief Source code in memory: owned, shared or borrowed text.
  *
@@ -149,6 +180,8 @@ protected:
  *
  * As in Rust's miette, a span may reach one byte past the end of the text, so an error at the end
  * of the input can have a visible span.
+ *
+ * It remembers where the lines are once a long text was read a few times, so borrowed text mustn't change.
  */
 class MIETTE_EXPORT TextSource final : public SourceCode {
 public:
@@ -184,6 +217,7 @@ public:
 private:
     std::shared_ptr<const void> owner_; ///< Keeps the text alive; null when it is borrowed.
     std::string_view text_;
+    detail::LineIndex lines_;
 };
 
 /**

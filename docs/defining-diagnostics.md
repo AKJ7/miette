@@ -25,9 +25,11 @@ ways to define one, and when to use which. All of the code is in `examples/defin
 | `related()` | a range of diagnostics, pointers to them, or reports | none |
 | `diagnostic_source()` | a pointer or a reference to the cause, to be shown in full | none |
 | `source()` | the same, to be shown as a message only | `diagnostic_source()` |
+| `exit_code` | an `int`: the [exit status](ending.md#the-exit-status) of a program that ends with it | none, which means 1 |
 
 A text is a string, or anything `std::format` takes, or a `std::optional` of one. The functions must be `const`.
-`message`, `labels`, `related` and the causes must be functions; the others can also be data members.
+`message`, `labels`, `related` and the causes must be functions; the others can also be data members, `exit_code` only a
+`static` one.
 
 ## Parts as members
 

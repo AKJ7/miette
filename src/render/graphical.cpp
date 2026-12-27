@@ -72,6 +72,9 @@ struct FancySpan {
     [[nodiscard]] std::size_t end() const noexcept { return end_of(span); }
 };
 
+/** @brief The span of a label. */
+const SourceSpan& span_of(const FancySpan& label) noexcept { return label.span; }
+
 /** @brief Which line of a label's text is being drawn. */
 enum class LabelLine {
     Only,  ///< The text has one line, or this isn't the text.
@@ -366,8 +369,9 @@ private:
             }
             contexts.push_back({label.inner(), std::move(contents)});
         }
+        const std::vector<FancySpan> painted = paint(labels);
         for (const Context& context : contexts) {
-            render_context(out, *source, context.span, *context.contents, labels);
+            render_context(out, *source, context.span, *context.contents, labels, painted);
         }
     }
 
@@ -394,22 +398,23 @@ private:
 
     /** @brief The lines of one context, and the labels on them. */
     void render_context(std::string& out, const SourceCode& source, const SourceSpan& context,
-                        const SpanContents& contents, const std::vector<LabeledSpan>& all_labels) const {
+                        const SpanContents& contents, const std::vector<LabeledSpan>& all_labels,
+                        const std::vector<FancySpan>& painted) const {
         const std::vector<Line> lines = render::split_lines(contents);
-        const std::vector<FancySpan> labels = paint(all_labels);
 
         // The most labels that are in the gutter at once decide how wide it is.
         std::size_t max_gutter = 0;
-        for (const Line& line : lines) {
-            const auto count = std::ranges::count_if(labels, [&](const FancySpan& label) {
-                return !is_within(line, label) && applies_to_gutter(line, label);
+        for (render::LabelsByLine by_line(painted); const Line& line : lines) {
+            const auto count = std::ranges::count_if(by_line.on(line), [&](const FancySpan* label) {
+                return !is_within(line, *label) && applies_to_gutter(line, *label);
             });
             max_gutter = std::max(max_gutter, static_cast<std::size_t>(count));
         }
         const std::size_t number_width = std::to_string(lines.empty() ? 0 : lines.back().number).size();
 
         render_context_header(out, source, context, contents, all_labels, lines.size(), number_width);
-        for (const Line& line : lines) {
+        for (render::LabelsByLine by_line(painted); const Line& line : lines) {
+            const std::vector<const FancySpan*>& labels = by_line.on(line);
             const std::string number = std::to_string(line.number);
             out += ' ';
             out += styles().linum.apply(std::string(number_width - number.size(), ' ') + number);
@@ -419,9 +424,9 @@ private:
 
             std::vector<const FancySpan*> single_line;
             std::vector<const FancySpan*> multi_line;
-            for (const FancySpan& label : labels) {
-                if (applies(line, label)) {
-                    (is_within(line, label) ? single_line : multi_line).push_back(&label);
+            for (const FancySpan* label : labels) {
+                if (applies(line, *label)) {
+                    (is_within(line, *label) ? single_line : multi_line).push_back(label);
                 }
             }
             const Position position{line, labels, max_gutter, number_width};
@@ -476,7 +481,7 @@ private:
     /** @brief What the functions below need to know about the line they are under. */
     struct Position {
         const Line& line;
-        const std::vector<FancySpan>& labels;
+        const std::vector<const FancySpan*>& labels; ///< Those near the line.
         std::size_t max_gutter;
         std::size_t number_width;
     };
@@ -488,7 +493,7 @@ private:
 
     /** @brief The labels over several lines that start, end or pass by at a line of source code. */
     void render_line_gutter(std::string& out, std::size_t max_gutter, const Line& line,
-                            const std::vector<FancySpan>& labels) const {
+                            const std::vector<const FancySpan*>& labels) const {
         if (max_gutter == 0) {
             return;
         }
@@ -496,7 +501,8 @@ private:
         std::string gutter;
         std::size_t index = 0;
         bool arrow = false;
-        for (const FancySpan& label : labels) {
+        for (const FancySpan* near : labels) {
+            const FancySpan& label = *near;
             if (!applies_to_gutter(line, label)) {
                 continue;
             }
@@ -524,7 +530,8 @@ private:
         const ThemeCharacters& c = characters();
         std::size_t columns = 0; // without the escape codes
         std::size_t index = 0;
-        for (const FancySpan& label : position.labels) {
+        for (const FancySpan* near : position.labels) {
+            const FancySpan& label = *near;
             if (!applies_to_gutter(position.line, label)) {
                 continue;
             }

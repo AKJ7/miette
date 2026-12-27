@@ -51,23 +51,23 @@ void describe_label(std::string& out, const Line& line, const LabeledSpan& label
     const std::size_t line_end = line.offset + line.text.size();
     const bool starts_after = label.offset() >= line.offset;
     const bool ends_before = line.at_end_of_file || span_end <= line_end;
-    const std::string at_line = " line " + std::to_string(line.number) + ", column";
+    const auto at_line = [&] { return " line " + std::to_string(line.number) + ", column"; };
     const auto start = [&] { return column_of(line.text, label.offset() - line.offset, true); };
     const auto end = [&] { return column_of(line.text, span_end - line.offset, false); };
 
     if (starts_after && ends_before) {
         const std::size_t first = start();
         const std::size_t last = label.is_empty() ? first : end();
-        out += "    label at" + at_line;
+        out += "    label at" + at_line();
         if (first == last) {
             out += ' ' + std::to_string(first);
         } else {
             out += "s " + std::to_string(first) + " to " + std::to_string(last);
         }
     } else if (starts_after && label.offset() <= line_end) {
-        out += "    label starting at" + at_line + ' ' + std::to_string(start());
+        out += "    label starting at" + at_line() + ' ' + std::to_string(start());
     } else if (ends_before && span_end >= line.offset) {
-        out += "    label ending at" + at_line + ' ' + std::to_string(end());
+        out += "    label ending at" + at_line() + ' ' + std::to_string(end());
     } else {
         return;
     }
@@ -86,12 +86,13 @@ void render_context(std::string& out, const SpanContents& contents, const std::v
     }
     out += " starting at line " + std::to_string(contents.line() + 1) + ", column " +
            std::to_string(contents.column() + 1) + "\n\n";
+    render::LabelsByLine by_line(labels);
     for (const Line& line : render::split_lines(contents)) {
         out += "snippet line " + std::to_string(line.number) + ": ";
         out += line.text;
         out += '\n';
-        for (const LabeledSpan& label : labels) {
-            describe_label(out, line, label);
+        for (const LabeledSpan* label : by_line.on(line)) {
+            describe_label(out, line, *label);
         }
     }
 }

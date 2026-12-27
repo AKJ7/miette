@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the examples and the documentation:
 #
-#   1. the examples build without warnings, and print what is in examples/expected/;
+#   1. the examples build without warnings, and print what is in examples/expected/, standard error included; `main` and
+#      `panic` end with an error;
 #   2. every C++ paragraph in README.md and docs/*.md is in an example, and every block of output in
 #      an expected one, so what the documentation shows compiles and is true;
 #   3. links between the documents, and the examples they name, exist;
@@ -21,12 +22,18 @@ fail() {
     exit 1
 }
 
+# The exit statuses of the examples that fail on purpose; 134 is that of abort().
+declare -A statuses=([main]=2 [panic]=134)
+
 echo "== examples"
 cx build --examples --deny-warnings
 for example in examples/*.cpp; do
     name=$(basename "$example" .cpp)
     expected=examples/expected/$name.txt
-    output=$("target/debug/examples/$name") || fail "the example $name failed"
+    status=0
+    output=$("target/debug/examples/$name" 2>&1) || status=$?
+    ((status == ${statuses[$name]:-0})) || fail "the example $name ended with the status $status"
+    output=${output//"$PWD/"/} # the place of a panic
     if [[ ${1:-} == --update ]]; then
         printf '%s\n' "$output" >"$expected"
     else

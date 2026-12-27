@@ -7,6 +7,7 @@
  */
 #include <miette/source_code.hpp>
 
+#include <algorithm>
 #include <deque>
 #include <limits>
 
@@ -24,8 +25,16 @@ constexpr std::size_t saturating_add(std::size_t a, std::size_t b) noexcept {
 /** @brief `a - 1`, or 0. */
 constexpr std::size_t saturating_dec(std::size_t a) noexcept { return a == 0 ? 0 : a - 1; }
 
+/** @brief The number, from 0, of the line that the byte at `offset` is in, or the last one. */
+std::size_t line_at(std::span<const std::size_t> line_starts, std::size_t offset) noexcept {
+    return static_cast<std::size_t>(std::ranges::upper_bound(line_starts, offset) - line_starts.begin()) - 1;
+}
+
 /**
  * @brief Finds the lines of a span and its context, in one pass from the start of the text.
+ *
+ * When it is known where the lines start, the pass skips those that can't matter: the ones far before the span, and the
+ * ones in the middle of it.
  *
  * Which bytes are returned at the edges (a span that ends in a line end, an empty span, a span one
  * past the end) decides what is rendered, so the steps are miette's, one by one.
@@ -34,9 +43,11 @@ constexpr std::size_t saturating_dec(std::size_t a) noexcept { return a == 0 ? 0
  * @param span the bytes to find.
  * @param lines_before how many lines to add before the span.
  * @param lines_after how many lines to add after the span.
+ * @param line_starts where the lines start, or nothing.
  * @return the contents, which refer to `input`, or `OutOfBounds`.
  */
-ReadResult context_info(std::string_view input, const SourceSpan& span, std::size_t lines_before, std::size_t lines_after) {
+ReadResult context_info(std::string_view input, const SourceSpan& span, std::size_t lines_before, std::size_t lines_after,
+                        std::span<const std::size_t> line_starts) {
     // The last byte of the span; an empty span counts as the byte before it.
     const std::size_t last = saturating_dec(saturating_add(span.offset(), span.len()));
     const std::size_t last_or_start = saturating_add(span.offset(), saturating_dec(span.len()));
@@ -51,7 +62,26 @@ ReadResult context_info(std::string_view input, const SourceSpan& span, std::siz
     bool post_span = false;                // whether the span's last byte was read
     bool post_span_got_newline = false;    // whether the span's last line ended
 
+    // Starts one line before the first line of context, so that everything above is as after a whole pass. The byte
+    // before an empty span, which `last` is, can't be further back.
+    const std::size_t skipped = saturating_add(lines_before, 1);
+    if (!line_starts.empty() && line_at(line_starts, span.offset()) > skipped) {
+        line_count = start_line = line_at(line_starts, span.offset()) - skipped;
+        offset = line_start = line_starts[line_count];
+    }
+
     while (offset < input.size()) {
+        if (!line_starts.empty() && offset >= span.offset()) {
+            // Between here and the line with the span's last byte, lines are only counted.
+            const std::size_t line = line_at(line_starts, last);
+            const std::size_t start = line_starts[line];
+            line_starts = {};
+            if (start > offset) {
+                line_count = line;
+                offset = line_start = start;
+                continue; // that may be the end of the text
+            }
+        }
         const char c = input[offset];
         if (c == '\r' || c == '\n') {
             ++line_count;
@@ -171,6 +201,47 @@ std::size_t MietteSpanContents::column() const { return column_; }
 std::size_t MietteSpanContents::line_count() const { return line_count_; }
 std::optional<std::string_view> MietteSpanContents::language() const { return language_; }
 
+// --- LineIndex ----------------------------------------------------------------------------------
+
+namespace detail {
+
+LineIndex::~LineIndex() { delete starts_.load(std::memory_order_relaxed); } // NOLINT(*-owning-memory)
+
+LineIndex& LineIndex::operator=(const LineIndex& other) noexcept {
+    if (this != &other) {
+        delete starts_.exchange(nullptr, std::memory_order_relaxed); // NOLINT(*-owning-memory)
+        spent_.store(0, std::memory_order_relaxed);
+    }
+    return *this;
+}
+
+std::span<const std::size_t> LineIndex::starts(std::string_view text, std::size_t cost) const {
+    constexpr std::size_t short_text = 4096;
+    if (text.size() < short_text) {
+        return {};
+    }
+    if (const auto* starts = starts_.load(std::memory_order_acquire)) {
+        return *starts;
+    }
+    // Finding every line costs one pass over the text, so it can wait until the reads together cost as much.
+    if (spent_.fetch_add(cost, std::memory_order_relaxed) < text.size()) {
+        return {};
+    }
+    auto found = std::make_unique<std::vector<std::size_t>>(1, 0);
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == '\n' || (text[i] == '\r' && !(i + 1 < text.size() && text[i + 1] == '\n'))) {
+            found->push_back(i + 1);
+        }
+    }
+    const std::vector<std::size_t>* starts = nullptr;
+    if (starts_.compare_exchange_strong(starts, found.get(), std::memory_order_acq_rel, std::memory_order_acquire)) {
+        return *found.release();
+    }
+    return *starts; // another thread's
+}
+
+} // namespace detail
+
 // --- SourceCode and TextSource ------------------------------------------------------------------
 
 SourceCode::~SourceCode() = default;
@@ -199,7 +270,8 @@ std::string_view TextSource::text() const noexcept { return text_; }
 
 ReadResult TextSource::read_span(const SourceSpan& span, std::size_t context_lines_before,
                                  std::size_t context_lines_after) const {
-    return context_info(text_, span, context_lines_before, context_lines_after);
+    const std::size_t cost = std::min(saturating_add(span.offset(), span.len()), text_.size());
+    return context_info(text_, span, context_lines_before, context_lines_after, lines_.starts(text_, cost));
 }
 
 // --- NamedSource --------------------------------------------------------------------------------

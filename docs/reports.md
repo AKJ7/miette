@@ -109,7 +109,7 @@ A diagnostic that has source code already keeps it. The order of `with_source_co
 ## Printing one
 
 `miette::eprint(report)` prints everything about a report, and `std::cout << report` its message. See
-[printing reports](rendering.md).
+[printing reports](rendering.md), and [how a program ends](ending.md) for errors that reach `main`.
 
 ## Looking into one
 

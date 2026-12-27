@@ -41,5 +41,6 @@
 #include "report_handler.hpp"
 #include "source_code.hpp"
 #include "source_span.hpp"
+#include "termination.hpp"
 #include "theme.hpp"
 #include "word_wrap.hpp"

@@ -429,4 +429,42 @@ TEST(MietteHandlerOpts, PassesOnTheOtherOptions) {
     EXPECT_NE(plain(MietteHandlerOpts().context_lines(0), lines), plain({}, lines));
 }
 
+// --- parts that are rarely used -----------------------------------------------------------------
+
+struct Linked {
+    static constexpr const char* code = "a::b";
+    static constexpr const char* url = "https://example.org";
+    [[nodiscard]] static std::string message() { return "linked"; }
+};
+
+TEST(GraphicalReportHandler, UrlsCanBeTurnedOffAndOn) {
+    const auto rendered = [](miette::GraphicalReportHandler handler) {
+        std::string out;
+        handler.render_report(out, Linked{});
+        return out;
+    };
+    const auto handler = [] { return miette::GraphicalReportHandler(miette::GraphicalTheme::none()); };
+    const std::string with_link = rendered(handler());
+    const std::string without = rendered(handler().with_urls(false));
+    EXPECT_NE(with_link.find("https://example.org"), std::string::npos);
+    EXPECT_EQ(without.find("https://example.org"), std::string::npos);
+    EXPECT_EQ(rendered(handler().with_urls(false).with_urls(true)), with_link);
+    EXPECT_EQ(rendered(handler().without_cause_chain().with_cause_chain()), with_link);
+}
+
+struct MessageOnly final : miette::DiagnosticBase {
+    [[nodiscard]] std::string message() const override { return "only a message"; }
+};
+
+TEST(DiagnosticBase, HasNothingByDefault) {
+    const MessageOnly d;
+    std::string plain;
+    std::string based;
+    miette::DebugReportHandler().render_report(plain, miette::MietteDiagnostic("only a message"));
+    miette::DebugReportHandler().render_report(based, d);
+    EXPECT_EQ(based, plain);
+    EXPECT_FALSE(d.source_code() != nullptr || d.source().has_value() || d.exit_code().has_value());
+    EXPECT_TRUE(d.related().empty());
+}
+
 } // namespace

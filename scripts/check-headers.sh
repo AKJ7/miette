@@ -4,18 +4,24 @@
 #   1. each public header compiles on its own, warning-free;
 #   2. the library and tests/headers/smoke.cpp build and run in C++20 and C++23, also with
 #      -fno-exceptions -fno-rtti;
-#   3. misuse fails to compile, with the message that explains it.
+#   3. a panic is printed, and ends the program with or without exceptions;
+#   4. misuse fails to compile, with the message that explains it;
+#   5. what including a header costs: the preprocessed size of this library's own code stays within 10% of
+#      scripts/include-budget.txt. `--update-budget` records the current sizes.
 #
-#   scripts/check-headers.sh      with $CXX (default g++); $RESULT_INCLUDE is the include directory
-#                                 of the `result` package (default ../result/include)
+#   scripts/check-headers.sh [--update-budget]
+#
+# Uses $CXX (default g++) with $CXXFLAGS (such as -stdlib=libc++); $RESULT_INCLUDE is the include directory of the
+# `result` package (default ../result/include).
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 cxx=${CXX:-g++}
+read -ra cxxflags <<<"${CXXFLAGS:-}"
 out=target/headers
-include=(-Iinclude -I"$out/include" -isystem "${RESULT_INCLUDE:-../result/include}")
+include=("${cxxflags[@]}" -I"$PWD/include" -I"$PWD/$out/include" -isystem "$(realpath "${RESULT_INCLUDE:-../result/include}")")
 warn=(-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror)
 fail() {
     echo "error: $*" >&2
@@ -27,22 +33,48 @@ mkdir -p "$out/include/miette"
 echo "#define MIETTE_EXPORT" >"$out/include/miette/export.hpp"
 
 echo "== each header on its own ($cxx)"
-for header in include/miette/*.hpp; do
-    for std in c++20 c++23; do
-        echo "#include <miette/$(basename "$header")>" |
-            "$cxx" -std=$std "${include[@]}" "${warn[@]}" -x c++ -fsyntax-only - ||
-            fail "$header doesn't compile on its own with -std=$std"
+check_header() {
+    echo "#include <miette/$(basename "$1")>" |
+        "$cxx" -std="$2" "${include[@]}" "${warn[@]}" -x c++ -fsyntax-only - ||
+        fail "$1 doesn't compile on its own with -std=$2"
+}
+for std in c++20 c++23; do
+    jobs=()
+    for header in include/miette/*.hpp; do
+        check_header "$header" $std &
+        jobs+=($!)
+        ((${#jobs[@]} % 6)) || wait "${jobs[-6]}" # so that not all run at once
     done
+    for job in "${jobs[@]}"; do wait "$job"; done
 done
 
 echo "== smoke test in each configuration"
-for config in "c++20" "c++23" "c++20 -fno-exceptions -fno-rtti" "c++23 -fno-exceptions -fno-rtti"; do
+check_config() {
+    local config=$1 dir=$2 output status=0
+    local root=$PWD
+    rm -rf "$dir" && mkdir -p "$dir/objects" "$dir/panic"
     # shellcheck disable=SC2086
-    "$cxx" -std=$config "${include[@]}" "${warn[@]}" src/*.cpp src/*/*.cpp tests/headers/smoke.cpp -o "$out/smoke" ||
+    (cd "$dir/objects" && "$cxx" -std=$config "${include[@]}" "${warn[@]}" -c "$root"/src/*.cpp "$root"/src/*/*.cpp) ||
+        fail "the library doesn't build with -std=$config"
+    # shellcheck disable=SC2086
+    "$cxx" -std=$config "${include[@]}" "${warn[@]}" "$dir"/objects/*.o tests/headers/smoke.cpp -o "$dir/smoke" ||
         fail "the smoke test doesn't build with -std=$config"
-    "$out/smoke" || fail "the smoke test failed with -std=$config"
+    "$dir/smoke" || fail "the smoke test failed with -std=$config"
+    # shellcheck disable=SC2086
+    "$cxx" -std=$config "${include[@]}" "${warn[@]}" "$dir"/objects/*.o tests/headers/panic.cpp -o "$dir/panic/panic" ||
+        fail "the panic test doesn't build with -std=$config"
+    output=$(cd "$dir/panic" && NO_COLOR=1 "$root/$dir/panic/panic" 2>&1) || status=$?
+    ((status == 134)) || fail "a panic ended the program with the status $status with -std=$config"
+    [[ $output == *"Main thread panicked."*"tests/headers/panic.cpp:"*"the disk is full"* ]] ||
+        fail "a panic printed something else with -std=$config: $output"
     echo "ok: -std=$config"
+}
+jobs=()
+for config in "c++20" "c++23" "c++20 -fno-exceptions -fno-rtti" "c++23 -fno-exceptions -fno-rtti"; do
+    check_config "$config" "$out/config${#jobs[@]}" &
+    jobs+=($!)
 done
+for job in "${jobs[@]}"; do wait "$job"; done
 
 echo "== misuse"
 # Compiles `$2`, which must fail with the message `$1`.
@@ -72,6 +104,8 @@ misused_member "labels must be a member function" "std::vector<miette::LabeledSp
 misused_member "related() must return a range of diagnostics" "std::vector<int> related() const { return {}; }"
 misused_member "diagnostic_source() must return a pointer or a reference" \
     "miette::MietteDiagnostic diagnostic_source() const { return miette::MietteDiagnostic(\"\"); }"
+misused_member "exit_code() must return an int" "std::string exit_code() const { return {}; }"
+misused_member "exit_code() must be const" "int exit_code() { return 1; }"
 misused_member "source() must return a pointer or a reference" "std::string source() const { return {}; }"
 # The same without the check, where the diagnostic is used.
 misuse "labels() must return a range of miette::LabeledSpan" \
@@ -95,5 +129,28 @@ misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:>
 misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:##}", r); }'
 misuse "are option names here" 'auto f(int code) { return MIETTE_DIAGNOSTIC("exit code {}", code); }'
 echo "ok"
+
+echo "== include cost"
+budget=scripts/include-budget.txt
+sizes=()
+for header in diagnostic.hpp report.hpp interop.hpp graphical.hpp miette.hpp; do
+    # Only this library's lines count, from the preprocessor's line markers, so the size doesn't depend on the
+    # standard library.
+    bytes=$(echo "#include <miette/$header>" | "$cxx" -std=c++20 "${include[@]}" -x c++ -E - |
+        awk '/^# [0-9]+ "/ { ours = index($3, "include/miette/") > 0; next } ours { n += length($0) + 1 } END { print n + 0 }')
+    sizes+=("$header|$bytes")
+    [[ ${1:-} == --update-budget ]] && continue
+    limit=$(grep -F "$header|" "$budget" | cut -d'|' -f2 || true)
+    [[ -n $limit ]] || fail "no budget for $header in $budget: run with --update-budget"
+    echo "$header: $bytes bytes (budget $limit)"
+    ((bytes <= limit + limit / 10)) || fail "including <miette/$header> grew past its budget"
+done
+if [[ ${1:-} == --update-budget ]]; then
+    {
+        echo "# The preprocessed size in bytes of this library's own code in each header (scripts/check-headers.sh)."
+        echo "# The check allows 10% more; record new sizes with scripts/check-headers.sh --update-budget."
+        printf '%s\n' "${sizes[@]}"
+    } | tee "$budget"
+fi
 
 echo "headers: ok"

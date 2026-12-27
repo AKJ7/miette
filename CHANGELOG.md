@@ -34,9 +34,16 @@
 - `ReportHandler`, `set_hook`, `Report::handler`, and `MietteHandler` with `MietteHandlerOpts`: the default handler, which
   chooses colors, characters, links and the width for the terminal.
 - Printing: `render`, `eprint`, `std::format` with `{}`, `{:#}` and `{:?}`, and `<<`; and `DebugReportHandler`.
-- Guides in `docs/`: defining diagnostics, returning reports, printing them, and a reference for people who know Rust's
-  miette. Examples, run with `cx run --example <name>`.
+- Errors that `main` returns: `RESULT_MAIN` prints a report, or a diagnostic of any type, and exits with 1 or with the
+  diagnostic's `exit_code`, a new optional part.
+- `set_panic_hook`, which prints failed `unwrap()`s and uncaught exceptions as reports.
+- Guides in `docs/`: defining diagnostics, returning reports, printing them, how a program ends, and a reference for
+  people who know Rust's miette. Examples, run with `cx run --example <name>`.
 
 ### Changed
 
+- The message of `unwrap()` and `expect()` on a `miette::Result` has the whole report, as in Rust, and not only its message.
+  So does the text of a `miette::Result` that `result` prints.
+- Reports with many labels in long source code are printed much faster: 1,000 labels in 100,000 lines take a tenth of a
+  second, not five. A `TextSource` of borrowed text now remembers where its lines are, so the text mustn't change.
 - The code of a `std::error_code` is `<category>::<value>`, such as `generic::2`; it had a single colon.

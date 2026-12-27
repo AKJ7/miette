@@ -1,0 +1,8 @@
+Error: sum::not_a_number
+
+  × only numbers can be added
+   ╭─[arguments:1:7]
+ 1 │ 12 30 4x
+   ·       ─┬
+   ·        ╰── this
+   ╰────

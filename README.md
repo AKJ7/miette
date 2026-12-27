@@ -5,7 +5,7 @@ carry a message, a code, a severity, help, a URL, the source code they are about
 in it.
 
 It is in development. Diagnostics can be defined, built, returned as a `Report` and printed, and look like those of
-Rust's miette 7.6, byte for byte. Printing the error `main` returns, and syntax highlighting, aren't there yet.
+Rust's miette 7.6, byte for byte. Syntax highlighting isn't there yet.
 
 ```cpp
 #include <miette/miette.hpp>
@@ -50,6 +50,8 @@ cx::manifest::bad_version
   are diagnostics already. Examples: `basics`, `defining`.
 - **Drawn for the terminal.** Colors, Unicode, links and the width are those the terminal has. There are also sentences for
   screen readers, JSON for other programs, and handlers of your own. Example: `rendering`.
+- **Printed by itself.** An error that `main` returns, a failed `unwrap()` and an uncaught exception are printed as reports.
+  Examples: `main`, `panic`.
 - **Diagnostics built on the spot.** `MIETTE_DIAGNOSTIC(code = "...", "bad {}", x)` with a format string
   checked at compile time, or `MietteDiagnostic` with `with_code`, `with_label` and the like.
 - **One error type to return.** `Report` owns a diagnostic of any type in one pointer. Messages can be put on
@@ -101,6 +103,22 @@ miette = { path = "../miette" }
   from a line and a column.
 - **Print a report** with `miette::eprint(report)`, or `std::format("{:#}", report)`. `docs/rendering.md` shows how to change
   what it looks like.
+- **Return one from `main`** with `RESULT_MAIN`, which prints it and exits with 1, or with the diagnostic's `exit_code`:
+
+  ```cpp
+  // The main function: with the command line, or without parameters.
+  miette::Result<> run(std::span<char*> args) {
+      RESULT_TRY_ASSIGN(int total, sum(args.size() > 1 ? args[1] : "12 30 4x"));
+      std::cout << total << '\n';
+      return miette::Ok();
+  }
+  ```
+
+  ```cpp
+  RESULT_MAIN(run)
+  ```
+
+  `docs/ending.md` has the rest, and `miette::set_panic_hook()` for panics and uncaught exceptions.
 - **Read a diagnostic** through `miette::DiagnosticRef`, a reference to one of any type. Every diagnostic and
   every `Report` converts to it:
 
@@ -125,8 +143,27 @@ Run one with `cx run --example <name>`:
 | `related` | several problems at once, and a cause with labels of its own |
 | `interop` | error codes, exceptions, strings, `result::Error` and `std::expected` |
 | `rendering` | printing, the handlers and their options, and the hook |
+| `main` | returning an error from `main`, and its exit status |
+| `panic` | `set_panic_hook`: a failed `unwrap()`, and an uncaught exception |
 | `source_code` | who owns the text, lines and columns, your own `SourceCode` |
 | `themes` | the ready-made themes, and changing one |
+
+## Performance
+
+A `miette::Result` costs nothing extra as long as nothing goes wrong: it is as fast as a `result::Result` with a
+`result::Error`, because both errors are one pointer. Measured with `cx bench` (GCC 15, release profile, x86-64 Linux);
+only compare the numbers with each other:
+
+| What | Time |
+| --- | --- |
+| a call through three functions with `RESULT_TRY_ASSIGN`, no error: `miette::Report` | 3.8 ns |
+| the same: `result::Error` | 3.9 ns |
+| the same: `std::error_code` | 3.4 ns |
+| the same: status codes and an output parameter | 1.9 ns |
+| making and destroying a `Report` of a type of your own | 38 ns |
+| `miette::report("port {} is out of range", port)` | 121 ns |
+| drawing a report with 1 label | 9 µs |
+| drawing one with 1,000 labels in 100,000 lines, all of which are shown | 77 ms |
 
 ## Building
 
@@ -136,6 +173,8 @@ and for now a checkout of [`result`](https://github.com/AKJ7/result) next to thi
 ```console
 $ cx test
 $ cx test --profile asan
+$ CC=clang CXX=clang++ cx fuzz run render --time 60
+$ cx bench
 $ scripts/check-headers.sh
 $ scripts/check-docs.sh
 $ cx doc --open

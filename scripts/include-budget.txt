@@ -1,0 +1,7 @@
+# The preprocessed size in bytes of this library's own code in each header (scripts/check-headers.sh).
+# The check allows 10% more; record new sizes with scripts/check-headers.sh --update-budget.
+diagnostic.hpp|49115
+report.hpp|67038
+interop.hpp|74899
+graphical.hpp|56540
+miette.hpp|86279

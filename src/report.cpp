@@ -49,6 +49,7 @@ public:
     [[nodiscard]] std::optional<std::string> url() const { return inner().url(); }
     [[nodiscard]] const SourceCode* source_code() const { return inner().source_code(); }
     [[nodiscard]] std::vector<LabeledSpan> labels() const { return inner().labels(); }
+    [[nodiscard]] std::optional<int> exit_code() const { return inner().exit_code(); }
     template <class F>
     void for_each_related(F&& f) const {
         inner().for_each_related(f);
@@ -140,6 +141,7 @@ const SourceCode* Report::source_code() const { return diagnostic().source_code(
 std::vector<LabeledSpan> Report::labels() const { return diagnostic().labels(); }
 std::optional<DiagnosticRef> Report::diagnostic_source() const { return diagnostic().diagnostic_source(); }
 std::optional<DiagnosticRef> Report::source() const { return diagnostic().source(); }
+std::optional<int> Report::exit_code() const { return diagnostic().exit_code(); }
 
 Chain Report::chain() const noexcept { return Chain(diagnostic()); }
 
@@ -165,6 +167,8 @@ std::source_location Report::location() const noexcept {
     assert(node_ != nullptr && "a moved-from Report was used");
     return node_->location();
 }
+
+void debug_write(std::string& out, const Report& report) { report.handler().debug(report.diagnostic(), out); }
 
 // --- to other errors ----------------------------------------------------------------------------
 

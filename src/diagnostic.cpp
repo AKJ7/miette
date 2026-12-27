@@ -23,4 +23,6 @@ std::optional<DiagnosticRef> DiagnosticBase::diagnostic_source() const { return 
 // A cause that is shown in full is also the plain cause, as for types without this base.
 std::optional<DiagnosticRef> DiagnosticBase::source() const { return diagnostic_source(); }
 
+std::optional<int> DiagnosticBase::exit_code() const { return std::nullopt; }
+
 } // namespace miette
