@@ -20,6 +20,7 @@ fail() {
     exit 1
 }
 
+# Expanded as ${sources[@]+...}: to the Bash 3.2 of macOS, an empty array is an unbound variable.
 sources=()
 [[ -z ${RESULT_SOURCE_DIR:-} ]] || sources+=("-DFETCHCONTENT_SOURCE_DIR_RESULT=$RESULT_SOURCE_DIR")
 [[ -z ${GOOGLETEST_SOURCE_DIR:-} ]] || sources+=("-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=$GOOGLETEST_SOURCE_DIR")
@@ -32,7 +33,7 @@ check() {
     local kind=$1 shared=OFF dir=$work/$1 program output
     [[ $kind == static ]] || shared=ON
     cmake -S "$root" -B "$dir/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=$shared -DMIETTE_BUILD_TESTS=OFF \
-        -DMIETTE_WARNINGS_AS_ERRORS=ON -DCMAKE_INSTALL_PREFIX="$dir/prefix" "${sources[@]}"
+        -DMIETTE_WARNINGS_AS_ERRORS=ON -DCMAKE_INSTALL_PREFIX="$dir/prefix" ${sources[@]+"${sources[@]}"}
     cmake --build "$dir/build" --config Release --parallel "${JOBS:-3}"
     cmake --install "$dir/build" --config Release
     for file in include/miette/miette.hpp include/miette/export.hpp share/miette/modules/miette.cppm \
@@ -44,13 +45,15 @@ check() {
         -DCMAKE_CXX_VISIBILITY_PRESET=hidden -DCMAKE_VISIBILITY_INLINES_HIDDEN=ON
     cmake --build "$dir/consumer" --config Release
     program=$(find "$dir/consumer" -type f \( -name miette-consumer -o -name miette-consumer.exe \) | head -1)
-    output=$(PATH="$dir/prefix/bin:$PATH" "$program" | tr -d '\r') || fail "the consumer failed with the $kind library"
+    local bin=$dir/prefix/bin # where Windows looks for the DLL
+    [[ ${OS:-} != Windows_NT ]] || bin=$(cygpath -u "$bin") # without the colon of a drive
+    output=$(PATH="$bin:$PATH" "$program" | tr -d '\r') || fail "the consumer failed with the $kind library"
     diff -u consumer/expected.txt <(printf '%s\n' "$output") || fail "the consumer prints something else with the $kind library"
 }
 
 tests() {
     cmake -S "$root" -B "$work/tests" -DCMAKE_BUILD_TYPE=Debug -DBUILD_SHARED_LIBS=ON -DMIETTE_BUILD_EXAMPLES=ON \
-        -DMIETTE_WARNINGS_AS_ERRORS=ON "${sources[@]}"
+        -DMIETTE_WARNINGS_AS_ERRORS=ON ${sources[@]+"${sources[@]}"}
     cmake --build "$work/tests" --config Debug --parallel "${JOBS:-4}"
     ctest --test-dir "$work/tests" -C Debug --output-on-failure --parallel "${JOBS:-4}"
     # The examples use the shared library.

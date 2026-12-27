@@ -294,7 +294,14 @@ template <class M>
         std::filesystem::path(test_file).parent_path() / "snapshots" / (std::string(name) + ".txt");
     std::string actual = testing::render(diagnostic);
     std::erase(actual, '\r');
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996) // getenv: _dupenv_s adds nothing here
+#endif
     const char* const update = std::getenv("MIETTE_UPDATE_SNAPSHOTS"); // NOLINT(concurrency-mt-unsafe)
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
     if (update != nullptr && std::string_view(update) == "1") {
         std::error_code error;
         std::filesystem::create_directories(path.parent_path(), error);

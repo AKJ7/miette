@@ -1,5 +1,8 @@
 // What a terminal can show, for made-up environments.
 
+#if defined(_MSC_VER)
+#define _CRT_SECURE_NO_WARNINGS // tmpfile
+#endif
 #include <gtest/gtest.h>
 
 #include <cstdio>

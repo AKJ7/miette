@@ -307,8 +307,8 @@ Result<> Emitter::finish() {
     {
         const std::lock_guard lock(state_->counting);
         held = std::exchange(state_->held, {});
-        errors = std::exchange(state_->errors, 0);
-        warnings = std::exchange(state_->warnings, 0);
+        errors = std::exchange(state_->errors, std::size_t{0});
+        warnings = std::exchange(state_->warnings, std::size_t{0});
         state_->seen.clear();
     }
 

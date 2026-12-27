@@ -97,4 +97,7 @@ Error:   × uncaught exception
 The report of a `miette::ReportException` is printed in full, with its labels. A terminate handler that was there before
 still runs, after the report. If you set one, do it before `set_panic_hook`.
 
+With Visual Studio, every thread has a terminate handler of its own. Call `set_panic_hook` in each thread whose uncaught
+exceptions should be printed; panics are printed in every thread.
+
 Crashes such as a segmentation fault aren't printed: a report can't be made safely in a signal handler.

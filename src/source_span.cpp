@@ -2,6 +2,9 @@
  * @file source_span.cpp
  * @brief Turns lines and columns into byte offsets.
  */
+#if defined(_MSC_VER)
+#define _CRT_SECURE_NO_WARNINGS // fopen: fopen_s adds nothing for reading
+#endif
 #include <miette/error.hpp>
 #include <miette/source_span.hpp>
 
@@ -31,9 +34,6 @@ MietteError last_error() { return MietteError::io(std::error_code(errno, std::ge
  * @return its bytes, or an `Io` error.
  */
 result::Result<std::string, MietteError> read_file(const char* path) {
-#if defined(_MSC_VER)
-#pragma warning(suppress : 4996) // fopen: fopen_s adds nothing for reading
-#endif
     const std::unique_ptr<std::FILE, CloseFile> file(std::fopen(path, "rb"));
     if (!file) {
         return result::Err(last_error());

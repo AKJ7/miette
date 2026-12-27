@@ -46,7 +46,8 @@ MIETTE_EXPORT void install_terminate_handler() noexcept;
  *   program without exceptions. It replaces a handler set with `result::set_panic_handler`.
  * - An **uncaught exception** prints a report too, in full when it carries one (`Report::throw_`, and
  *   `unwrap_or_throw()` on a `miette::Result`). Then the terminate handler that was there before runs, and the
- *   program aborts.
+ *   program aborts. With Visual Studio, every thread has a terminate handler of its own: call this in each thread whose
+ *   exceptions should be printed.
  *
  * The reports go to standard error, through the handler `set_hook` chooses.
  */

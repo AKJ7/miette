@@ -1,5 +1,8 @@
 // <miette/testing.hpp>: the matchers, what they say when they don't match, and the snapshots.
 
+#if defined(_MSC_VER)
+#define _CRT_SECURE_NO_WARNINGS // getenv
+#endif
 #include <gmock/gmock.h>
 #include <gtest/gtest-spi.h>
 #include <gtest/gtest.h>
@@ -25,6 +28,10 @@ using testing::HasSubstr;
 using testing::Not;
 
 namespace {
+
+/** @brief A hook that nothing here may depend on; set before the first report, whichever test runs first. */
+const bool has_json_hook =
+    miette::set_hook([](miette::DiagnosticRef) { return std::make_unique<miette::JsonReportHandler>(); }).is_ok();
 
 miette::Result<int> parse(const std::string& text) {
     const std::size_t at = text.find("1.0");
@@ -115,7 +122,7 @@ TEST(Matchers, DescribeThemselves) {
 }
 
 TEST(TestingRender, IsTheSameWhateverTheHook) {
-    ASSERT_TRUE(miette::set_hook([](miette::DiagnosticRef) { return std::make_unique<miette::JsonReportHandler>(); }).is_ok());
+    ASSERT_TRUE(has_json_hook);
     const miette::Report report(miette::MietteDiagnostic("m").with_code("c").with_url("https://example.org"));
     EXPECT_EQ(miette::testing::render(report), "c (https://example.org)\n\n  × m\n");
 }

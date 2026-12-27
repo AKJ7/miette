@@ -44,6 +44,16 @@ template <class T>
 concept intended_diagnostic = has_traits<T> || requires(const T& d) { d.message(); };
 
 /**
+ * @brief Takes any data member, but no static member function: for `is_data`, and never defined.
+ *
+ * `is_data` can't ask this in a nested requirement. MSVC evaluates one even after a requirement before it failed, and
+ * `std::remove_reference_t` of a member that doesn't exist then crashes the compiler.
+ */
+template <class V>
+    requires(!std::is_function_v<V>)
+void data_member(const V& member);
+
+/**
  * @brief Defines `<name>_part`, which finds the part `name` of a type: in its traits, or else as a
  * member function, or else as a data member.
  */
@@ -54,10 +64,8 @@ concept intended_diagnostic = has_traits<T> || requires(const T& d) { d.message(
         template <class T>                                                                                                \
         static constexpr bool is_function = !has_traits<T> && requires(const T& d) { d.name(); };                         \
         template <class T>                                                                                                \
-        static constexpr bool is_data = !has_traits<T> && !is_function<T> && requires(const T& d) {                       \
-            d.name;                                                                                                       \
-            requires !std::is_function_v<std::remove_reference_t<decltype((d.name))>>;                                    \
-        };                                                                                                                \
+        static constexpr bool is_data =                                                                                   \
+            !has_traits<T> && !is_function<T> && requires(const T& d) { data_member((d.name)); };                         \
         template <class T>                                                                                                \
         static constexpr bool is_not_const = !has_traits<T> && !is_function<T> && requires(T& d) { d.name(); };           \
         template <class T>                                                                                                \

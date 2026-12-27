@@ -71,5 +71,7 @@
 ### Fixed
 
 - `DiagnosticRef::downcast_ref` and `Report::downcast` find a type that a shared library and a program both know, also on Windows.
-
+- It compiles with Visual Studio without warnings, and no longer crashes that compiler.
+- With Visual Studio, keeping the exception of `unwrap_or_throw()` on a `miette::Result`, as `std::current_exception()` and
+  `try_call` do, no longer destroys the report twice. So such an exception is printed when nothing catches it.
 - `related()` can return an optional range in C++26 too, where `std::optional` is itself a range.

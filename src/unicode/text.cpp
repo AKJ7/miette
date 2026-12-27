@@ -29,13 +29,21 @@ Decoded decode(std::string_view text, std::size_t offset) noexcept {
     } else if (first >= 0xE0 && first <= 0xEF) {
         rest = 2;
         c = first & 0x0FU;
-        low = first == 0xE0 ? 0xA0 : low;
-        high = first == 0xED ? 0x9F : high;
+        if (first == 0xE0) {
+            low = 0xA0;
+        }
+        if (first == 0xED) {
+            high = 0x9F;
+        }
     } else if (first >= 0xF0 && first <= 0xF4) {
         rest = 3;
         c = first & 0x07U;
-        low = first == 0xF0 ? 0x90 : low;
-        high = first == 0xF4 ? 0x8F : high;
+        if (first == 0xF0) {
+            low = 0x90;
+        }
+        if (first == 0xF4) {
+            high = 0x8F;
+        }
     } else {
         return {replacement, 1, false};
     }

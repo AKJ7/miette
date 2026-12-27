@@ -32,6 +32,7 @@
 #include <optional>
 #include <source_location>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -512,3 +513,31 @@ template <class D>
 
 } // namespace detail::report_arguments
 } // namespace miette
+
+#if RESULT_HAS_EXCEPTIONS
+
+/**
+ * @brief What `unwrap_or_throw()` on a `miette::Result` throws. Copies of the exception share the report.
+ *
+ * An exception must be copyable, and a report isn't: `std::current_exception()` of MSVC copies the exception, and one that
+ * can't be copied byte by byte, so that the report would be destroyed twice.
+ */
+template <>
+class result::ErrorException<miette::Report> : public std::runtime_error {
+public:
+    /** @param error the report, moved in. Exactly that: this exception converts to a report, so its copies would fit too. */
+    template <std::same_as<miette::Report> R>
+    explicit ErrorException(R error)
+        : std::runtime_error(result::detail::debug_string(error)),
+          error_(std::make_shared<miette::Report>(std::move(error))) {}
+
+    /** @brief The report. */
+    [[nodiscard]] const miette::Report& error() const& noexcept { return *error_; }
+    /** @brief The report, moved out, also of the copies of this exception. */
+    [[nodiscard]] miette::Report error() && noexcept { return std::move(*error_); }
+
+private:
+    std::shared_ptr<miette::Report> error_;
+};
+
+#endif

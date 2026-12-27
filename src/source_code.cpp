@@ -227,7 +227,7 @@ std::span<const std::size_t> LineIndex::starts(std::string_view text, std::size_
     if (spent_.fetch_add(cost, std::memory_order_relaxed) < text.size()) {
         return {};
     }
-    auto found = std::make_unique<std::vector<std::size_t>>(1, 0);
+    auto found = std::make_unique<std::vector<std::size_t>>(std::size_t{1}, std::size_t{0});
     for (std::size_t i = 0; i < text.size(); ++i) {
         if (text[i] == '\n' || (text[i] == '\r' && !(i + 1 < text.size() && text[i + 1] == '\n'))) {
             found->push_back(i + 1);

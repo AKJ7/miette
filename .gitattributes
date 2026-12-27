@@ -1,0 +1,2 @@
+# The tests and the scripts compare files byte for byte, so they have the same line ends on every system.
+* text=auto eol=lf

@@ -1,5 +1,8 @@
 // The output of the handlers, compared with that of Rust's miette for the diagnostics in tests/cases.
 
+#if defined(_MSC_VER)
+#define _CRT_SECURE_NO_WARNINGS // getenv
+#endif
 #include <gtest/gtest.h>
 
 #include <algorithm>

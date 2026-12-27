@@ -231,14 +231,17 @@ private:
 /** @brief Runs `f` where nothing catches what it throws: GoogleTest would. */
 template <class F>
 void run_uncaught(F&& f) {
-    // Runs after the library's, so what it writes shows where that stopped.
-    std::set_terminate([] {
-        std::fputs("the other handler\n", stderr);
-        std::abort();
-    });
-    miette::set_panic_hook();
-    miette::set_panic_hook(); // twice is as good as once
-    std::thread(std::forward<F>(f)).join();
+    // The handlers are set in the thread: with MSVC, every thread has its own.
+    std::thread([&f] {
+        // Runs after the library's, so what it writes shows where that stopped.
+        std::set_terminate([] {
+            std::fputs("the other handler\n", stderr);
+            std::abort();
+        });
+        miette::set_panic_hook();
+        miette::set_panic_hook(); // twice is as good as once
+        std::forward<F>(f)();
+    }).join();
 }
 
 constexpr const char* uncaught_bad_version = R"(Error: cx::bad

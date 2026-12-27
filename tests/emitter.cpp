@@ -1,5 +1,8 @@
 // The emitter: its formats, counts and options, and many threads.
 
+#if defined(_MSC_VER)
+#define _CRT_SECURE_NO_WARNINGS // getenv
+#endif
 #include <gtest/gtest.h>
 
 #include <cstddef>

@@ -279,4 +279,30 @@ TEST(Exceptions, CarryReports) {
     EXPECT_EQ(messages(caught.error()).size(), 2U);
 }
 
+// The standard library of MSVC copies an exception to keep it, and one that can't be copied byte by byte.
+TEST(Exceptions, OfUnwrapOrThrowCanBeKept) {
+    static_assert(std::is_copy_constructible_v<result::ErrorException<Report>>);
+    const auto fail = [] { miette::Result<>(miette::Err(Report(bad_version()))).unwrap_or_throw(); };
+    std::exception_ptr kept;
+    try {
+        fail();
+        FAIL();
+    } catch (...) {
+        kept = std::current_exception();
+    }
+    try {
+        std::rethrow_exception(kept);
+    } catch (const result::ErrorException<Report>& e) {
+        const result::ErrorException<Report> copy = e;
+        EXPECT_TRUE(copy.error().is<BadVersion>());
+        EXPECT_EQ(&copy.error(), &e.error());
+    }
+    try {
+        std::rethrow_exception(kept);
+    } catch (result::ErrorException<Report>& e) {
+        EXPECT_TRUE(std::move(e).error().is<BadVersion>());
+    }
+    EXPECT_NE(miette::try_call(fail).error().message().find("the version must be a string"), std::string::npos);
+}
+
 } // namespace

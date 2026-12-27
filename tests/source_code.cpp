@@ -83,7 +83,7 @@ public:
 TEST(SourceSpan, Construction) {
     static_assert(SourceSpan(3, 4).offset() == 3 && SourceSpan(3, 4).len() == 4);
     static_assert(SourceSpan(SourceOffset(3), 4) == SourceSpan(3, 4));
-    static_assert(SourceSpan(std::pair<std::size_t, std::size_t>(3, 4)) == SourceSpan(3, 4));
+    static_assert(SourceSpan(std::pair(std::size_t{3}, std::size_t{4})) == SourceSpan(3, 4));
     static_assert(SourceSpan::range(3, 7) == SourceSpan(3, 4));
     static_assert(SourceSpan::range(7, 3) == SourceSpan(7, 0));
     static_assert(SourceSpan(5) == SourceSpan(5, 0) && SourceSpan(SourceOffset(5)).is_empty());
@@ -326,7 +326,8 @@ TEST(TextSource, RereadingALongTextChangesNothing) {
         for (const std::size_t offset : offsets) {
             for (const std::size_t length : {std::size_t{0}, std::size_t{1}, std::size_t{2}, std::size_t{7}, std::size_t{400},
                                              text.size(), max_size}) {
-                for (const auto& [before, after] : {std::pair<std::size_t, std::size_t>{0, 0}, {1, 1}, {3, 0}, {0, 2}, {max_size, max_size}}) {
+                for (const auto& [before, after] : std::initializer_list<std::pair<std::size_t, std::size_t>>{
+                         {0U, 0U}, {1U, 1U}, {3U, 0U}, {0U, 2U}, {max_size, max_size}}) {
                     const TextSource fresh(text); // its first read goes through the text
                     const auto expected = fresh.read_span({offset, length}, before, after);
                     const auto actual = remembers.read_span({offset, length}, before, after);
