@@ -5,14 +5,15 @@
 #   2. the library and tests/headers/smoke.cpp build and run in C++20 and C++23, also with
 #      -fno-exceptions -fno-rtti;
 #   3. a panic is printed, and ends the program with or without exceptions;
-#   4. misuse fails to compile, with the message that explains it;
-#   5. what including a header costs: the preprocessed size of this library's own code stays within 10% of
+#   4. a program with <miette/backtrace.hpp> has backtraces, where the standard library has std::stacktrace;
+#   5. misuse fails to compile, with the message that explains it;
+#   6. what including a header costs: the preprocessed size of this library's own code stays within 10% of
 #      scripts/include-budget.txt. `--update-budget` records the current sizes.
 #
 #   scripts/check-headers.sh [--update-budget]
 #
 # Uses $CXX (default g++) with $CXXFLAGS (such as -stdlib=libc++); $RESULT_INCLUDE is the include directory of the
-# `result` package (default ../result/include).
+# `result` package (default: the one of the version in cx.toml, which cx fetches).
 
 set -euo pipefail
 
@@ -21,7 +22,10 @@ cd "$(dirname "$0")/.."
 cxx=${CXX:-g++}
 read -ra cxxflags <<<"${CXXFLAGS:-}"
 out=target/headers
-include=("${cxxflags[@]}" -I"$PWD/include" -I"$PWD/$out/include" -isystem "$(realpath "${RESULT_INCLUDE:-../result/include}")")
+if [[ -z ${RESULT_INCLUDE:-} ]]; then
+    RESULT_INCLUDE=$(scripts/dependency-dir.sh result)/include
+fi
+include=("${cxxflags[@]}" -I"$PWD/include" -I"$PWD/$out/include" -isystem "$(realpath "$RESULT_INCLUDE")")
 warn=(-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror)
 fail() {
     echo "error: $*" >&2
@@ -76,6 +80,30 @@ for config in "c++20" "c++23" "c++20 -fno-exceptions -fno-rtti" "c++23 -fno-exce
 done
 for job in "${jobs[@]}"; do wait "$job"; done
 
+echo "== backtraces"
+# The library of the C++20 configuration, with a program that has std::stacktrace: this is how cx builds them.
+stacktrace=
+for library in "" -lstdc++exp -lstdc++_libbacktrace; do
+    # shellcheck disable=SC2086
+    if "$cxx" -std=c++23 -g "${include[@]}" "${warn[@]}" -DREQUIRE_STACKTRACE tests/headers/backtrace.cpp \
+        "$out"/config0/objects/*.o $library -o "$out/backtrace" 2>/dev/null; then
+        stacktrace=yes
+        break
+    fi
+done
+if [[ -n $stacktrace ]]; then
+    output=$(NO_COLOR=1 MIETTE_BACKTRACE=1 "$out/backtrace") || fail "the backtrace test failed: $output"
+    [[ $output == *"0: made_here("* && $output == *": main"* ]] || fail "the backtrace is something else: $output"
+    [[ $output != *"miette::"* && $output != *"libc_start"* ]] || fail "the backtrace has too much: $output"
+    output=$(NO_COLOR=1 MIETTE_BACKTRACE=full "$out/backtrace") || fail "the full backtrace test failed: $output"
+    [[ $output == *"miette::"* ]] || fail "the full backtrace has too little: $output"
+    output=$(env -u MIETTE_BACKTRACE -u RUST_BACKTRACE NO_COLOR=1 "$out/backtrace")
+    [[ $output != *"Backtrace:"* ]] || fail "there is a backtrace nobody asked for: $output"
+    echo "ok"
+else
+    echo "skipped: no std::stacktrace"
+fi
+
 echo "== misuse"
 # Compiles `$2`, which must fail with the message `$1`.
 misuse() {
@@ -128,6 +156,24 @@ misuse "error" 'miette::Result<int> g(); result::Result<int> f() { RESULT_TRY_AS
 misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:>10}", r); }'
 misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:##}", r); }'
 misuse "are option names here" 'auto f(int code) { return MIETTE_DIAGNOSTIC("exit code {}", code); }'
+# Annotations, for a compiler that has reflection.
+if echo '#include <miette/derive.hpp>
+static_assert(MIETTE_HAS_DERIVE);' | "$cxx" -std=c++26 -freflection "${include[@]}" "${warn[@]}" -x c++ -fsyntax-only - 2>/dev/null; then
+    misused_annotation() {
+        local expected=$1 code="struct $2; void use(miette::DiagnosticRef); void f() { use(D{}); }" output
+        if output=$(printf '#include <miette/miette.hpp>\n#include <miette/derive.hpp>\nnamespace derive = miette::derive;\n%s\n' "$code" |
+            "$cxx" -std=c++26 -freflection "${include[@]}" -x c++ -fsyntax-only - 2>&1); then
+            fail "this misuse compiled: $code"
+        fi
+        grep -qF -- "$expected" <<<"$output" || fail "the message for \`$code\` is missing \`$expected\`: $output"
+    }
+    misused_annotation "has no member \`nope\`" '[[=derive::message("x {nope}")]] D { int a; }'
+    misused_annotation "isn't closed" '[[=derive::message("x {a")]] D { int a; }'
+    misused_annotation "annotated with \`label\` must be" '[[=derive::message("x")]] D { [[=derive::label("l")]] int a; }'
+    misused_annotation "must have one member" '[[=derive::transparent]] D { int a; int b; }'
+    misused_annotation "only one member" \
+        '[[=derive::message("x")]] D { [[=derive::help]] int a; [[=derive::help]] int b; }'
+fi
 echo "ok"
 
 echo "== include cost"

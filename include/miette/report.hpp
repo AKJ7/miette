@@ -79,10 +79,15 @@ public:
     [[nodiscard]] const std::shared_ptr<ReportHandler>& handler() const noexcept { return handler_; }
     /** @brief Sets what prints the report. */
     void set_handler(std::shared_ptr<ReportHandler> handler) noexcept { handler_ = std::move(handler); }
+    /** @brief Where the report was made, if that was captured, or null. */
+    [[nodiscard]] const std::shared_ptr<const Backtrace>& backtrace() const noexcept { return backtrace_; }
+    /** @brief Sets where the report was made. */
+    void set_backtrace(std::shared_ptr<const Backtrace> backtrace) noexcept { backtrace_ = std::move(backtrace); }
 
 private:
     std::source_location location_;
-    std::shared_ptr<ReportHandler> handler_; ///< Shared by a node and its wrappers.
+    std::shared_ptr<ReportHandler> handler_;     ///< Shared by a node and its wrappers.
+    std::shared_ptr<const Backtrace> backtrace_; ///< The same.
 };
 
 /** @brief A diagnostic. */
@@ -440,6 +445,8 @@ public:
     }
     /** @brief `ReportNode::handler`. */
     [[nodiscard]] const std::shared_ptr<ReportHandler>& node_handler() const noexcept { return node_->handler(); }
+    /** @brief `ReportNode::backtrace`. */
+    [[nodiscard]] const std::shared_ptr<const Backtrace>& node_backtrace() const noexcept { return node_->backtrace(); }
     /** @endcond */
 
 private:

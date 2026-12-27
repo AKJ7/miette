@@ -6,7 +6,7 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 
 - **A trait is a concept.** There is no `dyn Diagnostic` to implement: a type is a diagnostic when it has the
   members. `DiagnosticRef` is `&dyn Diagnostic`, and is passed by value.
-- **There is no derive.** The attributes of `#[derive(Diagnostic)]` are members, see [below](#derivediagnostic).
+- **Derive needs C++26.** Without it, the attributes of `#[derive(Diagnostic)]` are members, see [below](#derivediagnostic).
 - **`self` is `&&`.** Functions that consume a value need a temporary or `std::move`:
   `std::move(report).wrap_err("...")`.
 - **`?` is `RESULT_TRY_ASSIGN` and `RESULT_TRY_VOID`,** and on GCC and Clang the expression `RESULT_TRY`, from the
@@ -76,7 +76,11 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `NarratableReportHandler`, `DebugReportHandler` | same | |
 | `JSONReportHandler` | `JsonReportHandler`, or the same | |
 | `fn main() -> miette::Result<()>` | `RESULT_MAIN(run)` | see [how a program ends](ending.md). A diagnostic can choose the exit status, which is an addition |
-| `set_panic_hook` | same | also prints uncaught exceptions; without backtraces |
+| `set_panic_hook` | same | also prints uncaught exceptions |
+| `RUST_BACKTRACE` | `MIETTE_BACKTRACE`, or the same | only with [`<miette/backtrace.hpp>`](reports.md#backtraces) |
+| `Highlighter`, `HighlighterState`, `BlankHighlighter` | same | `highlight_line` returns `StyledSpan`s, which are ranges of the line |
+| `SyntectHighlighter` | `SyntaxHighlighter` | [another highlighter](rendering.md#syntax-highlighting), for fewer languages, and only on request |
+| `with_syntax_highlighting`, `without_syntax_highlighting` | same | |
 | `textwrap::WordSeparator`, `WordSplitter` | `WordSeparator`, `WordSplitter` | without the custom ones |
 
 ## `#[derive(Diagnostic)]`
@@ -97,9 +101,7 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `#[diagnostic_source]` | a `diagnostic_source()` function |
 | `#[diagnostic(transparent)]`, `#[diagnostic(forward(...))]` | functions that call the inner diagnostic's |
 
-## Not there yet
-
-- `Highlighter` and syntax highlighting
-- Backtraces
+With C++26, `<miette/derive.hpp>` has the attributes as [annotations](defining-diagnostics.md#annotations):
+`[[=derive::message("bad {name}")]]`, `[[=derive::label("here")]]` and so on. `forward(...)` isn't there.
 
 `Report::new_boxed` isn't ported.

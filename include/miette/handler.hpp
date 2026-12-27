@@ -4,16 +4,19 @@
  */
 #pragma once
 
+#include <concepts>
 #include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 #include <miette/export.hpp>
 
 #include "detail/config.hpp"
 #include "diagnostic.hpp"
+#include "highlighter.hpp"
 #include "report_handler.hpp"
 #include "theme.hpp"
 #include "word_wrap.hpp"
@@ -44,13 +47,16 @@ public:
 
     /** @brief Writes everything about a diagnostic. */
     void debug(DiagnosticRef diagnostic, std::string& out) const override;
+    /** @brief Keeps the backtrace, to write it after the diagnostic. */
+    void set_backtrace(std::shared_ptr<const Backtrace> backtrace) override;
 
 private:
     friend struct detail::HandlerBuilder;
 
     explicit MietteHandler(std::unique_ptr<ReportHandler> inner) noexcept : inner_(std::move(inner)) {}
 
-    std::unique_ptr<ReportHandler> inner_; ///< Null for the default options.
+    std::unique_ptr<ReportHandler> inner_;       ///< Null for the default options.
+    std::shared_ptr<const Backtrace> backtrace_; ///< Null for none.
 };
 
 /**
@@ -104,6 +110,28 @@ public:
     /** @brief Whether to describe in words, whatever `NO_GRAPHICS` and `force_graphical` say; otherwise to draw. */
     [[nodiscard]] MietteHandlerOpts force_narrated(bool force) &&;
 
+    /**
+     * @brief Colors source code, unless `color` is off or, when that isn't set, the terminal shows no color.
+     *
+     * @param highlighter for example a `SyntaxHighlighter`. Null for no highlighting.
+     * @return the changed options.
+     */
+    [[nodiscard]] MietteHandlerOpts with_syntax_highlighting(std::shared_ptr<const Highlighter> highlighter) &&;
+    /**
+     * @brief The same with a highlighter that isn't shared yet.
+     *
+     * @param highlighter the highlighter, copied or moved.
+     * @return the changed options.
+     */
+    template <class H>
+        requires std::derived_from<std::remove_cvref_t<H>, Highlighter>
+    [[nodiscard]] MietteHandlerOpts with_syntax_highlighting(H&& highlighter) && {
+        return std::move(*this).with_syntax_highlighting(
+            std::shared_ptr<const Highlighter>(std::make_shared<const std::remove_cvref_t<H>>(std::forward<H>(highlighter))));
+    }
+    /** @brief Leaves source code as it is. The default. */
+    [[nodiscard]] MietteHandlerOpts without_syntax_highlighting() &&;
+
     /** @brief The handler. This asks the terminal and the environment about what wasn't set. */
     [[nodiscard]] MietteHandler build() &&;
 
@@ -127,6 +155,7 @@ private:
     std::optional<std::string> footer_;
     std::optional<bool> force_graphical_;
     std::optional<bool> force_narrated_;
+    std::shared_ptr<const Highlighter> highlighter_;
 };
 
 } // namespace miette

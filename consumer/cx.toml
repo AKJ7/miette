@@ -1,0 +1,11 @@
+# A project that uses `miette` the way a consumer of the published package does, from outside the package and at another
+# language standard. scripts/check-consumer.sh builds and runs it.
+
+[package]
+name = "miette-consumer"
+version = "0.0.0"
+language = "c++"
+standard = 23
+
+[dependencies]
+miette = { path = ".." }

@@ -34,6 +34,10 @@ for example in examples/*.cpp; do
     output=$("target/debug/examples/$name" 2>&1) || status=$?
     ((status == ${statuses[$name]:-0})) || fail "the example $name ended with the status $status"
     output=${output//"$PWD/"/} # the place of a panic
+    if [[ $output == "this compiler has no reflection" ]]; then
+        echo "skipped: the example $name needs the profile cxx26 and a compiler with reflection"
+        continue
+    fi
     if [[ ${1:-} == --update ]]; then
         printf '%s\n' "$output" >"$expected"
     else

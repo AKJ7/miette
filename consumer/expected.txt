@@ -1,0 +1,20 @@
+good.toml: 2.1
+
+consumer::bad_version
+
+  x failed to load bad.toml
+  `-> the version must be a string
+   ,-[bad.toml:2:11]
+ 1 | name = "demo"
+ 2 | version = 1.0
+   :           ^|^
+   :            `-- this is a number
+   `----
+  help: quote it: version = "1.0"
+
+consumer::no_version
+
+  x failed to load empty.toml
+  `-> there is no version
+
+error: aborting due to 2 previous errors

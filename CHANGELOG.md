@@ -37,6 +37,15 @@
 - Errors that `main` returns: `RESULT_MAIN` prints a report, or a diagnostic of any type, and exits with 1 or with the
   diagnostic's `exit_code`, a new optional part.
 - `set_panic_hook`, which prints failed `unwrap()`s and uncaught exceptions as reports.
+- Syntax highlighting: `Highlighter` and `HighlighterState` for one of your own, `BlankHighlighter`, and `SyntaxHighlighter` for C,
+  C++, Rust, Python, shell scripts, TOML, YAML and JSON; `with_syntax_highlighting` and `without_syntax_highlighting` turn it on
+  and off. It is off by default.
+- `<miette/emitter.hpp>`: `Emitter`, for programs that print many diagnostics. It counts them, stops after `max_errors`, leaves out
+  duplicates, sorts, and writes reports, lines for editors or JSON.
+- `<miette/backtrace.hpp>`: backtraces after reports, with C++23 and `MIETTE_BACKTRACE=1`; `backtrace(report)`,
+  `set_backtrace_style` and `ReportHandler::set_backtrace`.
+- `<miette/derive.hpp>`: diagnostics from annotations, like Rust's `#[derive(Diagnostic)]`, on compilers with the reflection of
+  C++26.
 - Guides in `docs/`: defining diagnostics, returning reports, printing them, how a program ends, and a reference for
   people who know Rust's miette. Examples, run with `cx run --example <name>`.
 
@@ -47,3 +56,7 @@
 - Reports with many labels in long source code are printed much faster: 1,000 labels in 100,000 lines take a tenth of a
   second, not five. A `TextSource` of borrowed text now remembers where its lines are, so the text mustn't change.
 - The code of a `std::error_code` is `<category>::<value>`, such as `generic::2`; it had a single colon.
+
+### Fixed
+
+- `related()` can return an optional range in C++26 too, where `std::optional` is itself a range.

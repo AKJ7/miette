@@ -91,6 +91,15 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
             .with_show_related_as_nested((flags & 8U) != 0);
     const Fuzzed d = make(input, 0);
     check(handler, d);
+    // The same source code in one of the languages.
+    constexpr const char* languages[] = {"c", "c++", "rust", "python", "shell", "toml", "yaml", "json"};
+    const auto painted = miette::MietteDiagnostic("m").with_labels(d.spans).with_source_code(
+        miette::NamedSource(d.src).with_language(languages[flags >> 5U]));
+    std::string out;
+    std::move(handler).with_syntax_highlighting(miette::SyntaxHighlighter()).render_report(out, painted);
+    if (miette::unicode::to_valid(out) != out) {
+        std::abort();
+    }
     check(miette::NarratableReportHandler(), d);
     check(miette::JsonReportHandler(), d);
     check(miette::DebugReportHandler(), d);

@@ -1,0 +1,269 @@
+// The emitter: its formats, counts and options, and many threads.
+
+#include <gtest/gtest.h>
+
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
+
+#include <miette/emitter.hpp>
+#include <miette/miette.hpp>
+
+using miette::Emitter;
+using miette::EmitterOpts;
+using miette::Format;
+using miette::LabeledSpan;
+using miette::MietteDiagnostic;
+using miette::Severity;
+
+namespace {
+
+/** @brief Reports that look the same on every terminal. */
+const bool hook_is_set = miette::set_hook([](miette::DiagnosticRef) {
+                             return std::make_unique<miette::GraphicalReportHandler>(
+                                 miette::GraphicalReportHandler(miette::GraphicalTheme::unicode_nocolor()).with_width(80));
+                         }).is_ok();
+
+/** @brief Options that write to a string. */
+EmitterOpts to(std::string& out) {
+    return EmitterOpts().output([&out](std::string_view text) { out += text; });
+}
+
+MietteDiagnostic error(const std::string& message) { return MietteDiagnostic(message); }
+MietteDiagnostic warning(const std::string& message) { return MietteDiagnostic(message).with_severity(Severity::Warning); }
+
+MietteDiagnostic at(const std::string& file, std::size_t offset, const std::string& message) {
+    return MietteDiagnostic(message)
+        .with_code("a::b")
+        .with_label(LabeledSpan::at({offset, 1}, "here"))
+        .with_source_code(miette::NamedSource(file, "ab\ncd\n"));
+}
+
+// --- the summary --------------------------------------------------------------------------------
+
+/** @brief The summary after a number of errors and warnings. */
+std::string summary(std::size_t errors, std::size_t warnings, bool deny = false) {
+    std::string out;
+    Emitter emitter(to(out).deduplicate(false).deny_warnings(deny));
+    for (std::size_t i = 0; i < errors; ++i) {
+        emitter.emit(error("e"));
+    }
+    for (std::size_t i = 0; i < warnings; ++i) {
+        emitter.emit(warning("w"));
+    }
+    out.clear();
+    const auto result = emitter.finish();
+    EXPECT_EQ(result.is_err(), errors > 0 || (deny && warnings > 0));
+    if (result.is_err()) {
+        EXPECT_EQ("error: " + result.error().message() + '\n', out);
+        const auto* failure = result.error().downcast_ref<miette::EmittedErrors>();
+        EXPECT_TRUE(failure != nullptr && failure->errors() == errors && failure->warnings() == warnings);
+    }
+    return out;
+}
+
+TEST(Emitter, Summary) {
+    EXPECT_EQ(summary(0, 0), "");
+    EXPECT_EQ(summary(0, 1), "warning: 1 warning emitted\n");
+    EXPECT_EQ(summary(0, 2), "warning: 2 warnings emitted\n");
+    EXPECT_EQ(summary(1, 0), "error: aborting due to 1 previous error\n");
+    EXPECT_EQ(summary(2, 0), "error: aborting due to 2 previous errors\n");
+    EXPECT_EQ(summary(1, 1), "error: aborting due to 1 previous error; 1 warning emitted\n");
+    EXPECT_EQ(summary(3, 2), "error: aborting due to 3 previous errors; 2 warnings emitted\n");
+    EXPECT_EQ(summary(0, 1, true), "error: aborting due to 1 warning, because warnings are denied\n");
+    EXPECT_EQ(summary(0, 2, true), "error: aborting due to 2 warnings, because warnings are denied\n");
+    EXPECT_EQ(summary(1, 2, true), "error: aborting due to 1 previous error; 2 warnings emitted\n");
+    EXPECT_EQ(summary(0, 0, true), "");
+}
+
+TEST(Emitter, StartsAnewAfterFinish) {
+    std::string out;
+    Emitter emitter(to(out).max_errors(1));
+    EXPECT_FALSE(emitter.emit(error("e")));
+    EXPECT_TRUE(emitter.finish().is_err());
+    EXPECT_EQ(emitter.errors(), 0U);
+    out.clear();
+    EXPECT_TRUE(emitter.finish().is_ok());
+    EXPECT_EQ(out, "");
+    emitter.emit(error("e")); // not a duplicate, and not too many
+    EXPECT_EQ(emitter.errors(), 1U);
+}
+
+// --- formats ------------------------------------------------------------------------------------
+
+/** @brief What an emitter writes for a fixed set of diagnostics. */
+std::string everything(Format format) {
+    std::string out;
+    Emitter emitter(to(out).format(format));
+    emitter.emit(miette::Report(at("a.txt", 3, "bad\nletter")).wrap_err("failed"));
+    emitter.emit(warning("no place"));
+    emitter.emit(error("no name")
+                     .with_severity(Severity::Advice)
+                     .with_labels(std::vector{LabeledSpan::underline({0, 1}),
+                                              LabeledSpan::new_primary_with_span("x", {4, 1})})
+                     .with_source_code("ab\ncd\n"));
+    EXPECT_TRUE(emitter.finish().is_err());
+    return out;
+}
+
+TEST(Emitter, WritesReports) {
+    ASSERT_TRUE(hook_is_set);
+    EXPECT_EQ(everything(Format::Human), R"(a::b
+
+  × failed
+  ╰─▶ bad
+      letter
+   ╭─[a.txt:2:1]
+ 1 │ ab
+ 2 │ cd
+   · ┬
+   · ╰── here
+   ╰────
+
+  ⚠ no place
+
+  ☞ no name
+   ╭─[2:2]
+ 1 │ ab
+   · ─
+ 2 │ cd
+   ·  ┬
+   ·  ╰── x
+   ╰────
+
+error: aborting due to 1 previous error; 1 warning emitted
+)");
+}
+
+TEST(Emitter, WritesOneJsonObjectPerLine) {
+    EXPECT_EQ(
+        everything(Format::Json),
+        R"({"message": "failed","code": "a::b","severity": "error","causes": ["bad\nletter"],"filename": "a.txt","labels": [{"label": "here","span": {"offset": 3,"length": 1}}],"related": []}
+{"message": "no place","severity": "warning","causes": [],"labels": [],"related": []}
+{"message": "no name","severity": "advice","causes": [],"filename": "","labels": [{"span": {"offset": 0,"length": 1}},{"label": "x","span": {"offset": 4,"length": 1}}],"related": []}
+{"message": "aborting due to 1 previous error; 1 warning emitted","severity": "error","causes": [],"labels": [],"related": []}
+)");
+}
+
+TEST(Emitter, WritesLinesForEditors) {
+    EXPECT_EQ(everything(Format::Short), "a.txt:2:1: error[a::b]: failed: bad letter\n"
+                                         "warning: no place\n"
+                                         "<source>:2:2: note: no name\n"
+                                         "error: aborting due to 1 previous error; 1 warning emitted\n");
+}
+
+/** @brief A diagnostic with others, which are in its source. */
+struct Many {
+    miette::NamedSource src{"m.txt", "ab\ncd\n"};
+    std::vector<miette::Report> others{};
+    [[nodiscard]] static std::string message() { return "many"; }
+    [[nodiscard]] const std::vector<miette::Report>& related() const { return others; }
+};
+
+TEST(Emitter, ShortLinesForRelatedDiagnostics) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short));
+    Many many;
+    many.others.emplace_back(error("one").with_label(LabeledSpan::underline({3, 1})));
+    many.others.emplace_back(error("two").with_label(LabeledSpan::underline({90, 1})));
+    emitter.emit(std::move(many));
+    EXPECT_EQ(out, "error: many\nm.txt:2:1: error: one\nerror: two\n");
+}
+
+// --- options ------------------------------------------------------------------------------------
+
+TEST(Emitter, StopsAfterTooManyErrors) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short).max_errors(2));
+    EXPECT_TRUE(emitter.emit(error("1")));
+    EXPECT_TRUE(emitter.emit(warning("2")));
+    EXPECT_TRUE(emitter.emit(warning("3")));
+    EXPECT_FALSE(emitter.emit(error("4")));
+    EXPECT_FALSE(emitter.emit(error("5")));
+    EXPECT_FALSE(emitter.emit(warning("6")));
+    EXPECT_EQ(out, "error: 1\nwarning: 2\nwarning: 3\nerror: 4\n");
+    EXPECT_EQ(emitter.errors(), 2U);
+    EXPECT_EQ(emitter.warnings(), 2U);
+}
+
+TEST(Emitter, LeavesOutDuplicates) {
+    const auto emit_all = [](EmitterOpts options) {
+        Emitter emitter(std::move(options).format(Format::Short));
+        emitter.emit(at("a.txt", 0, "m"));
+        emitter.emit(at("a.txt", 0, "m"));                          // the same
+        emitter.emit(at("a.txt", 1, "m"));                          // another place
+        emitter.emit(at("b.txt", 0, "m"));                          // another file
+        emitter.emit(at("a.txt", 0, "n"));                          // another message
+        emitter.emit(at("a.txt", 0, "m").with_code("a::c"));        // another code
+        emitter.emit(miette::Report(at("a.txt", 0, "m")).wrap_err("w")); // another message on top
+        return emitter.errors();
+    };
+    std::string out;
+    EXPECT_EQ(emit_all(to(out)), 6U);
+    EXPECT_EQ(emit_all(to(out).deduplicate(false)), 7U);
+}
+
+TEST(Emitter, Sorts) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short).sorted(true));
+    emitter.emit(at("b.txt", 0, "4"));
+    emitter.emit(at("a.txt", 4, "3"));
+    emitter.emit(at("a.txt", 1, "1"));
+    emitter.emit(at("a.txt", 1, "2"));
+    emitter.emit(warning("0"));
+    EXPECT_EQ(out, "");
+    EXPECT_TRUE(emitter.finish().is_err());
+    EXPECT_EQ(out, "warning: 0\na.txt:1:2: error[a::b]: 1\na.txt:1:2: error[a::b]: 2\na.txt:2:2: error[a::b]: 3\n"
+                   "b.txt:1:1: error[a::b]: 4\nerror: aborting due to 4 previous errors; 1 warning emitted\n");
+}
+
+TEST(Emitter, WritesToStandardErrorByDefault) {
+    testing::internal::CaptureStderr();
+    Emitter emitter(EmitterOpts().format(Format::Short));
+    emitter.emit(error("oops"));
+    EXPECT_EQ(testing::internal::GetCapturedStderr(), "error: oops\n");
+}
+
+TEST(Emitter, MainDoesNotPrintTheSummaryAgain) {
+    std::string out;
+    Emitter emitter(to(out));
+    emitter.emit(error("oops"));
+    miette::Result<> result = emitter.finish();
+    testing::internal::CaptureStderr();
+    EXPECT_EQ(result::exit_code(result), 1);
+    EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
+    testing::internal::CaptureStderr();
+    EXPECT_EQ(result::exit_code(std::move(result).context("the build failed")), 1); // but what is new
+    EXPECT_NE(testing::internal::GetCapturedStderr().find("the build failed"), std::string::npos);
+}
+
+TEST(Emitter, ThreadsWriteWholeDiagnostics) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short).max_errors(500));
+    std::vector<std::thread> threads;
+    for (int t = 0; t < 8; ++t) {
+        threads.emplace_back([&emitter, t] {
+            for (int i = 0; i < 100; ++i) {
+                emitter.emit(error("<" + std::to_string(t) + '-' + std::to_string(i) + '>'));
+                emitter.emit(warning("shared " + std::to_string(i)));
+            }
+        });
+    }
+    for (std::thread& thread : threads) {
+        thread.join();
+    }
+    EXPECT_EQ(emitter.errors(), 500U);
+    std::size_t lines = 0;
+    for (std::string_view rest = out; !rest.empty(); ++lines) {
+        const std::string_view line = rest.substr(0, rest.find('\n'));
+        rest.remove_prefix(line.size() + 1);
+        EXPECT_TRUE((line.starts_with("error: <") && line.ends_with('>')) || line.starts_with("warning: shared ")) << line;
+    }
+    EXPECT_EQ(lines, emitter.errors() + emitter.warnings());
+}
+
+} // namespace

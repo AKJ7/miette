@@ -10,10 +10,9 @@ cx-version = "1.4"
 include = ["CHANGELOG.md", "LICENSE-miette", "LICENSE-third-party"]
 exclude = ["docs/**", "consumer/**", "scripts/**", ".github/**"]
 
-# A checkout next to this one until `result` is in a registry; then a version, `^1.2`, which
-# publishing this package needs.
+# From GitHub until `result` is in a registry; then a version, `^1.6`, which publishing this package needs.
 [dependencies]
-result = { path = "../result", public = true }
+result = { git = "https://github.com/AKJ7/result", tag = "v1.6.0", public = true }
 
 # CMAKE_CXX_STANDARD=20: both ask for C++17, which on MSVC makes cx 1.5.0 put their `-std:c++17` after the
 # package's `-std:c++20`.
@@ -55,3 +54,8 @@ sanitizers = ["thread"]
 [profile.cxx23]
 inherits = "debug"
 flags = ["-std=c++23"]
+
+# For <miette/derive.hpp>: GCC 16 or newer.
+[profile.cxx26]
+inherits = "debug"
+flags = ["-std=c++26", "-freflection"]

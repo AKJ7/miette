@@ -32,6 +32,7 @@
 #include "format.hpp"
 #include "graphical.hpp"
 #include "handler.hpp"
+#include "highlighter.hpp"
 #include "interop.hpp"
 #include "json.hpp"
 #include "labeled_span.hpp"

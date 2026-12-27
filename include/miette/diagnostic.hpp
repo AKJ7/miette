@@ -302,6 +302,8 @@ constexpr bool is_related() {
     using Value = std::remove_cvref_t<V>;
     if constexpr (std::is_void_v<Value>) {
         return false;
+    } else if constexpr (optional_like<Value>) { // before ranges: in C++26, std::optional is one
+        return is_related<decltype(*std::declval<const Value&>())>();
     } else if constexpr (std::ranges::input_range<V>) {
         using Item = std::remove_cvref_t<std::ranges::range_reference_t<V>>;
         if constexpr (diagnostic<Item>) {
@@ -311,8 +313,6 @@ constexpr bool is_related() {
         } else {
             return false;
         }
-    } else if constexpr (optional_like<Value>) {
-        return is_related<decltype(*std::declval<const Value&>())>();
     } else {
         return false;
     }
@@ -325,14 +325,16 @@ concept related_values = is_related<V>();
 /** @brief Calls `visitor` for each diagnostic in `value`; null pointers are skipped. */
 template <related_values V>
 void visit_related(V&& value, Visitor visitor) {
-    if constexpr (std::ranges::input_range<V>) {
+    if constexpr (optional_like<std::remove_cvref_t<V>>) {
+        if (value.has_value()) {
+            visit_related(*value, visitor);
+        }
+    } else {
         for (auto&& item : value) {
             if (const std::optional<DiagnosticRef> ref = to_ref(item)) {
                 visitor.call(visitor.function, *ref);
             }
         }
-    } else if (value.has_value()) {
-        visit_related(*value, visitor);
     }
 }
 
@@ -398,6 +400,11 @@ constexpr bool has_exit_code() {
 /** @brief Whether `T` is one of the library's wrappers, which pass on the related diagnostics of another. */
 template <class T>
 concept forwards_related = requires(const T& d, void (*f)(DiagnosticRef)) { d.for_each_related(f); };
+
+/** @brief The same for `diagnostic_traits` that pass them on. */
+template <class T>
+concept traits_forward_related =
+    requires(const T& d, void (*f)(DiagnosticRef)) { diagnostic_traits<T>::for_each_related(d, f); };
 
 /** @brief Whether `T` keeps its source code in a data member called `src`. */
 template <class T>
@@ -514,6 +521,9 @@ struct Erased {
             visit_related(related_part::get(self(object)), visitor);
         } else if constexpr (forwards_related<T>) {
             self(object).for_each_related([&](DiagnosticRef related) { visitor.call(visitor.function, related); });
+        } else if constexpr (traits_forward_related<T>) {
+            diagnostic_traits<T>::for_each_related(
+                self(object), [&](DiagnosticRef related) { visitor.call(visitor.function, related); });
         }
     }
 

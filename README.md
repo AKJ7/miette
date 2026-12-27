@@ -5,7 +5,7 @@ carry a message, a code, a severity, help, a URL, the source code they are about
 in it.
 
 It is in development. Diagnostics can be defined, built, returned as a `Report` and printed, and look like those of
-Rust's miette 7.6, byte for byte. Syntax highlighting isn't there yet.
+Rust's miette 7.6, byte for byte.
 
 ```cpp
 #include <miette/miette.hpp>
@@ -50,6 +50,10 @@ cx::manifest::bad_version
   are diagnostics already. Examples: `basics`, `defining`.
 - **Drawn for the terminal.** Colors, Unicode, links and the width are those the terminal has. There are also sentences for
   screen readers, JSON for other programs, and handlers of your own. Example: `rendering`.
+- **Colors for source code,** on request: C, C++, Rust, Python, shell scripts, TOML, YAML and JSON, or a highlighter of your
+  own. Example: `highlighting`.
+- **Many diagnostics in one run.** `Emitter` counts, sorts and deduplicates the errors and warnings of a compiler or linter, and
+  writes them as reports, as lines for editors or as JSON. Example: `emitter`.
 - **Printed by itself.** An error that `main` returns, a failed `unwrap()` and an uncaught exception are printed as reports.
   Examples: `main`, `panic`.
 - **Diagnostics built on the spot.** `MIETTE_DIAGNOSTIC(code = "...", "bad {}", x)` with a format string
@@ -62,6 +66,8 @@ cx::manifest::bad_version
   `interop`.
 - **Source code from anywhere.** Owned, shared or borrowed text, or your own `SourceCode`. Example:
   `source_code`.
+- **Annotations instead of members,** like `#[derive(Diagnostic)]`, on compilers with the reflection of C++26. Example: `derive`.
+- **Backtraces,** where the standard library has `std::stacktrace`: see `docs/reports.md`.
 - **Themes.** miette's characters and styles, ready to change. Example: `themes`.
 - **No exceptions and no RTTI required.**
 
@@ -137,12 +143,15 @@ Run one with `cx run --example <name>`:
 | --- | --- |
 | `basics` | a diagnostic type, one built on the spot, a function that takes any |
 | `defining` | every way to make a type a diagnostic |
+| `derive` | a diagnostic from annotations; needs GCC 16 and `--profile cxx26` |
 | `parser` | a calculator whose errors point into the expression |
 | `config` | `?`, checks, and adding the file's name and context on the way up |
 | `reports` | causes, downcasts and locations |
 | `related` | several problems at once, and a cause with labels of its own |
 | `interop` | error codes, exceptions, strings, `result::Error` and `std::expected` |
 | `rendering` | printing, the handlers and their options, and the hook |
+| `highlighting` | syntax highlighting, and a highlighter of your own |
+| `emitter` | many errors and warnings in one run, and their formats |
 | `main` | returning an error from `main`, and its exit status |
 | `panic` | `set_panic_hook`: a failed `unwrap()`, and an uncaught exception |
 | `source_code` | who owns the text, lines and columns, your own `SourceCode` |
@@ -167,8 +176,8 @@ only compare the numbers with each other:
 
 ## Building
 
-It needs GCC 13, Clang 17 or MSVC 19.34, or newer (for `<format>`), [cx](https://github.com/AKJ7/cortex),
-and for now a checkout of [`result`](https://github.com/AKJ7/result) next to this directory.
+It needs GCC 13, Clang 17 or MSVC 19.34, or newer (for `<format>`), and [cx](https://github.com/AKJ7/cortex),
+which fetches [`result`](https://github.com/AKJ7/result).
 
 ```console
 $ cx test
@@ -177,8 +186,23 @@ $ CC=clang CXX=clang++ cx fuzz run render --time 60
 $ cx bench
 $ scripts/check-headers.sh
 $ scripts/check-docs.sh
+$ scripts/check-consumer.sh
+$ scripts/check-publish.sh
 $ cx doc --open
 ```
+
+The tests of `<miette/derive.hpp>` need GCC 16: `CXX=g++-16 cx test --profile cxx26`. Other compilers skip them.
+
+## Versions
+
+The version number is this library's own; what it prints is that of Rust's miette 7.6. Programs compare reports in their tests, so
+the output counts as part of the API:
+
+- A change to what an existing diagnostic looks like, in any of the formats, is a minor release, and is listed under "Changed" in
+  the changelog. That includes following a newer miette.
+- A patch release changes the output only where it differed from miette's by mistake.
+
+`scripts/release.sh` runs every check, and with `--publish` it publishes the package and tags it.
 
 ## License
 

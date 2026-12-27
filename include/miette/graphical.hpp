@@ -11,14 +11,19 @@
  */
 #pragma once
 
+#include <concepts>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include <miette/export.hpp>
 
 #include "detail/config.hpp"
 #include "diagnostic.hpp"
+#include "highlighter.hpp"
 #include "report_handler.hpp"
 #include "theme.hpp"
 #include "word_wrap.hpp"
@@ -146,6 +151,28 @@ public:
     [[nodiscard]] GraphicalReportHandler with_primary_span_start() &&;
     /** @brief Shows only the source's name above the source code. */
     [[nodiscard]] GraphicalReportHandler without_primary_span_start() &&;
+    /**
+     * @brief Colors source code.
+     *
+     * @param highlighter for example a `SyntaxHighlighter`. It paints whether or not the theme has colors: only
+     * `MietteHandlerOpts` asks the terminal. Null for no highlighting.
+     * @return the changed handler.
+     */
+    [[nodiscard]] GraphicalReportHandler with_syntax_highlighting(std::shared_ptr<const Highlighter> highlighter) &&;
+    /**
+     * @brief The same with a highlighter that isn't shared yet.
+     *
+     * @param highlighter the highlighter, copied or moved.
+     * @return the changed handler.
+     */
+    template <class H>
+        requires std::derived_from<std::remove_cvref_t<H>, Highlighter>
+    [[nodiscard]] GraphicalReportHandler with_syntax_highlighting(H&& highlighter) && {
+        return std::move(*this).with_syntax_highlighting(
+            std::shared_ptr<const Highlighter>(std::make_shared<const std::remove_cvref_t<H>>(std::forward<H>(highlighter))));
+    }
+    /** @brief Leaves source code as it is. The default. */
+    [[nodiscard]] GraphicalReportHandler without_syntax_highlighting() &&;
 
     // --- rendering ------------------------------------------------------------------------------
 
@@ -176,6 +203,7 @@ private:
     LinkStyle links_ = LinkStyle::Link;
     std::string link_text_ = "(link)";
     std::optional<std::string> footer_;
+    std::shared_ptr<const Highlighter> highlighter_; ///< Null for none.
     std::size_t width_ = 200;
     std::size_t context_lines_ = 1;
     std::size_t tab_width_ = 4;

@@ -150,3 +150,32 @@ try {
 
 A `result::Error` only has the messages, so a report doesn't convert to it by itself. `try_call` gives the report of a
 `ReportException` back as it was. `throw_`, `ReportException` and `try_call` don't exist without exceptions.
+
+## Backtraces
+
+A report can tell which calls led to it. This isn't on by default, because it needs `std::stacktrace` from C++23, which not every
+standard library has. To turn it on:
+
+1. Build the program with C++23, and include `<miette/backtrace.hpp>` in one of its files. The library itself can stay at C++20.
+2. With GCC, link `stdc++exp`: `link-flags = ["-lstdc++exp"]` under `[build]` in `cx.toml`.
+3. Set the environment variable `MIETTE_BACKTRACE=1` when you run it, or call
+   `miette::set_backtrace_style(miette::BacktraceStyle::Short)`, for example in debug builds only.
+
+The default handler then writes the backtrace after the report, without the functions of `miette` and `result`:
+
+```console
+$ MIETTE_BACKTRACE=1 ./app
+  × permission denied
+
+Backtrace:
+  0: app::read_block(int)
+     at src/disk.cpp:12
+  1: main
+     at src/main.cpp:7
+```
+
+`MIETTE_BACKTRACE=full` shows every function. `RUST_BACKTRACE` works too. `miette::backtrace(report)` returns the
+`std::stacktrace`, or null. Capturing one takes time for every report that is made, but nothing as long as it is off.
+
+A handler of your own gets it through `ReportHandler::set_backtrace`. The other handlers of this library ignore it, so JSON stays JSON.
+Without `std::stacktrace`, the header does nothing, and `MIETTE_HAS_BACKTRACE` is 0.

@@ -10,6 +10,7 @@ ways to define one, and when to use which. All of the code is in `examples/defin
 | a type you can't change | [`diagnostic_traits`](#types-you-cant-change) |
 | a hierarchy of errors with virtual functions | [`DiagnosticBase`](#a-class-hierarchy) |
 | a one-off error nobody will look for | [the builder](#without-a-type) |
+| a compiler with reflection | [annotations](#annotations) |
 
 ## The parts
 
@@ -212,3 +213,40 @@ const auto built = miette::MietteDiagnostic("the port is out of range")
 ```
 
 `make_diagnostic("bad {}", x)` is `MietteDiagnostic` with a formatted message.
+
+## Annotations
+
+With the reflection of C++26, a diagnostic can be written like with Rust's `#[derive(Diagnostic)]`. So far that means GCC 16 with
+`-std=c++26 -freflection`. The code is in `examples/derive.cpp`:
+
+```cpp
+namespace derive = miette::derive;
+
+struct [[=derive::diagnostic{.code = "manifest::unknown_key",
+                             .help = "remove `{key}`, or check the spelling",
+                             .url = "https://example.org/errors/{code}",
+                             .severity = miette::Severity::Warning}]]
+       [[=derive::message("unknown key `{key}`")]] UnknownKey {
+    std::string key;
+    [[=derive::source_code]] miette::NamedSource src;
+    [[=derive::label("not one of the {known} known keys")]] miette::SourceSpan span;
+    int known;
+};
+```
+
+Texts can name members, with the format specs of `std::format`. A name that doesn't exist is a compile error that says so.
+
+- **For members:** `label("...")`, `label()`, `label(primary, "...")`, `source_code`, `related`, `help`, `severity`,
+  `diagnostic_source` and `source`. A label can be a span, or an optional or a range of them.
+- **For types:** `diagnostic{...}`, `message("...")`, and `transparent` for a type that passes on everything of its only member.
+- **The rest is found by name,** as everywhere, but only member functions and `static` data members.
+- **A type with only a message** can also be formatted with `std::format`:
+
+  ```cpp
+  // Only a message: a plain error, which can be formatted.
+  struct [[=derive::message("port {port:05} is taken")]] PortTaken {
+      int port;
+  };
+  ```
+
+The header `<miette/derive.hpp>` isn't part of `<miette/miette.hpp>`. On other compilers it is empty, and `MIETTE_HAS_DERIVE` is 0.

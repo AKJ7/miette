@@ -12,6 +12,9 @@
 #include <miette/graphical.hpp>
 #include <miette/narratable.hpp>
 
+#include "../backtrace.hpp"
+#include "../unicode/text.hpp"
+
 namespace miette {
 
 // --- ReportHandler ------------------------------------------------------------------------------
@@ -20,6 +23,7 @@ namespace miette {
 ReportHandler::~ReportHandler() = default;
 
 void ReportHandler::display(DiagnosticRef diagnostic, std::string& out) const { out += diagnostic.message(); }
+void ReportHandler::set_backtrace(std::shared_ptr<const Backtrace> /*backtrace*/) {}
 
 // --- the hook -----------------------------------------------------------------------------------
 
@@ -69,7 +73,15 @@ void MietteHandler::debug(DiagnosticRef diagnostic, std::string& out) const {
     } else {
         MietteHandlerOpts().build().debug(diagnostic, out);
     }
+    if (backtrace_) {
+        std::string text;
+        detail::append_backtrace(text, *backtrace_, backtrace_style());
+        out += text.empty() ? "" : "\n";
+        out += unicode::to_valid(text);
+    }
 }
+
+void MietteHandler::set_backtrace(std::shared_ptr<const Backtrace> backtrace) { backtrace_ = std::move(backtrace); }
 
 // --- MietteHandlerOpts --------------------------------------------------------------------------
 
@@ -168,6 +180,16 @@ MietteHandlerOpts MietteHandlerOpts::force_narrated(bool force) && {
     return std::move(*this);
 }
 
+MietteHandlerOpts MietteHandlerOpts::with_syntax_highlighting(std::shared_ptr<const Highlighter> highlighter) && {
+    highlighter_ = std::move(highlighter);
+    return std::move(*this);
+}
+
+MietteHandlerOpts MietteHandlerOpts::without_syntax_highlighting() && {
+    highlighter_ = nullptr;
+    return std::move(*this);
+}
+
 MietteHandler MietteHandlerOpts::build() && {
     return detail::HandlerBuilder::build(std::move(*this), term::system_environment, term::console(stderr),
                                          term::console_width());
@@ -230,6 +252,9 @@ MietteHandler detail::HandlerBuilder::build(MietteHandlerOpts options, const ter
             .with_context_lines(options.context_lines_.value_or(1))
             .with_tab_width(options.tab_width_.value_or(4))
             .with_show_related_as_nested(options.related_as_nested_.value_or(false));
+    if (options.color_.value_or(term::color_level(environment, console) != ColorLevel::None)) {
+        handler = std::move(handler).with_syntax_highlighting(std::move(options.highlighter_));
+    }
     if (options.footer_.has_value()) {
         handler = std::move(handler).with_footer(*std::move(options.footer_));
     }

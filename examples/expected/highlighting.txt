@@ -1,0 +1,20 @@
+  × the version must be a string
+   ╭─[cx.toml:1:11]
+ 1 │ ^[34mversion^[0m = ^[33m10^[0m ^[90m# not a string^[0m
+   ·           ─┬
+   ·            ╰── this
+   ╰────
+
+  × the version must be a string
+   ╭─[cx.toml:1:11]
+ 1 │ ^[34mversion^[0m = ^[33m10^[0m ^[3m# not a string^[0m
+   ·           ─┬
+   ·            ╰── this
+   ╰────
+
+  × the version must be a string
+   ╭─[cx.toml:1:11]
+ 1 │ version = ^[33m10^[0m # not a string
+   ·           ─┬
+   ·            ╰── this
+   ╰────

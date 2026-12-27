@@ -46,6 +46,28 @@ std::size_t count_characters(std::string_view text) noexcept {
         std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0U) != 0x80U; }));
 }
 
+/** @brief The escape codes between two styles: those of owo-colors' `StyledList`. */
+std::string transition(const Style& from, const Style& to) {
+    if (from == to) {
+        return {};
+    }
+    Style added = to;
+    bool removes = (from.foreground.has_value() && !to.foreground.has_value()) ||
+                   (from.background.has_value() && !to.background.has_value());
+    if (from.foreground == to.foreground) {
+        added.foreground.reset();
+    }
+    if (from.background == to.background) {
+        added.background.reset();
+    }
+    for (bool Style::*const flag : {&Style::bold, &Style::dimmed, &Style::italic, &Style::underline, &Style::blink,
+                                    &Style::blink_fast, &Style::reversed, &Style::hidden, &Style::strikethrough}) {
+        removes = removes || (from.*flag && !(to.*flag));
+        added.*flag = to.*flag && !(from.*flag);
+    }
+    return removes ? "\x1b[0m" + to.prefix() : added.prefix();
+}
+
 /** @brief A label, with its color. It refers to the `LabeledSpan`. */
 struct FancySpan {
     const std::optional<std::string>* text;        ///< The text.
@@ -413,6 +435,8 @@ private:
         const std::size_t number_width = std::to_string(lines.empty() ? 0 : lines.back().number).size();
 
         render_context_header(out, source, context, contents, all_labels, lines.size(), number_width);
+        const std::unique_ptr<HighlighterState> highlighter =
+            options_.highlighter_ ? options_.highlighter_->start_highlighter_state(contents) : nullptr;
         for (render::LabelsByLine by_line(painted); const Line& line : lines) {
             const std::vector<const FancySpan*>& labels = by_line.on(line);
             const std::string number = std::to_string(line.number);
@@ -420,7 +444,8 @@ private:
             out += styles().linum.apply(std::string(number_width - number.size(), ' ') + number);
             out += ' ' + characters().vbar + ' ';
             render_line_gutter(out, max_gutter, line, labels);
-            render_line_text(out, line.text);
+            render_line_text(out, line.text,
+                             highlighter ? highlighter->highlight_line(line.text) : std::vector<StyledSpan>());
 
             std::vector<const FancySpan*> single_line;
             std::vector<const FancySpan*> multi_line;
@@ -553,10 +578,19 @@ private:
         out.append(saturating_sub(max_gutter + 3, columns), ' ');
     }
 
-    /** @brief A line of source code, with spaces for its tabs. */
-    void render_line_text(std::string& out, std::string_view text) const {
+    /** @brief A line of source code, with spaces for its tabs, painted by the highlighter. */
+    void render_line_text(std::string& out, std::string_view text, const std::vector<StyledSpan>& spans) const {
+        const Style plain;
+        const Style* current = &plain;
+        auto span = spans.begin();
         unicode::VisualColumns columns(options_.tab_width_);
         for (std::size_t i = 0; i < text.size();) {
+            while (span != spans.end() && end_of(span->span) <= i) {
+                ++span;
+            }
+            const Style& style = span != spans.end() && span->span.offset() <= i ? span->style : plain;
+            out += transition(*current, style);
+            current = &style;
             const unicode::Decoded d = unicode::decode(text, i);
             const std::size_t width = columns.next(d.c);
             if (d.c == U'\t') {
@@ -566,6 +600,7 @@ private:
             }
             i += d.size;
         }
+        out += current->suffix();
         out += '\n';
     }
 
@@ -777,6 +812,17 @@ GraphicalReportHandler GraphicalReportHandler::with_primary_span_start() && {
 
 GraphicalReportHandler GraphicalReportHandler::without_primary_span_start() && {
     primary_span_start_ = false;
+    return std::move(*this);
+}
+
+GraphicalReportHandler
+GraphicalReportHandler::with_syntax_highlighting(std::shared_ptr<const Highlighter> highlighter) && {
+    highlighter_ = std::move(highlighter);
+    return std::move(*this);
+}
+
+GraphicalReportHandler GraphicalReportHandler::without_syntax_highlighting() && {
+    highlighter_ = nullptr;
     return std::move(*this);
 }
 

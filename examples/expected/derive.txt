@@ -1,0 +1,23 @@
+manifest::unknown_key (https://example.org/errors/manifest::unknown_key)
+
+  ⚠ unknown key `nmae`
+   ╭─[cx.toml:1:1]
+ 1 │ nmae = "demo"
+   · ──┬─
+   ·   ╰── not one of the 12 known keys
+   ╰────
+  help: remove `nmae`, or check the spelling
+
+  × cannot load the manifest
+  ╰─▶ manifest::unknown_key (https://example.org/errors/manifest::unknown_key)
+      
+        ⚠ unknown key `nmae`
+         ╭─[cx.toml:1:1]
+       1 │ nmae = "demo"
+         · ──┬─
+         ·   ╰── not one of the 12 known keys
+         ╰────
+        help: remove `nmae`, or check the spelling
+      
+
+port 00080 is taken

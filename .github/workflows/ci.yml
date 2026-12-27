@@ -1,11 +1,12 @@
 # Tests `miette` on Linux (GCC and Clang, oldest and newest), macOS (Apple Clang) and Windows (MSVC), and runs the
 # checks the test suite doesn't cover: the headers in other configurations, the examples and the documentation, the
-# benchmarks, the fuzz targets and code coverage.
+# benchmarks, the fuzz targets, code coverage, and reflection. A version tag also rehearses publishing.
 name: ci
 
 on:
   push:
     branches: [main, develop]
+    tags: ["v*"]
   pull_request:
   schedule:
     - cron: "17 3 * * 1" # fuzzes for longer
@@ -18,14 +19,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # The release of the `result` package to build with; cx.toml looks for it next to this repository.
-  RESULT_REF: v1.5.0
-
 defaults:
   run:
     shell: bash
-    working-directory: miette
 
 jobs:
   test:
@@ -68,13 +64,6 @@ jobs:
       CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: miette
-      - uses: actions/checkout@v7
-        with:
-          repository: AKJ7/result
-          ref: ${{ env.RESULT_REF }}
-          path: result
 
       # cl.exe, the Windows SDK and their environment: what Visual Studio's vcvars64.bat sets, exported for the later
       # steps.
@@ -107,8 +96,6 @@ jobs:
         run: sudo sysctl vm.mmap_rnd_bits=28
 
       - uses: AKJ7/cortex/setup-cx@v1.5.0
-        with:
-          working-directory: miette
 
       - name: Tests
         id: tests
@@ -123,6 +110,9 @@ jobs:
             cx test "${args[@]}" --deny-warnings --no-fail-fast
             echo "::endgroup::"
           done
+
+      - name: Consumer project
+        run: scripts/check-consumer.sh
 
       # `cx test` stops at the first file that doesn't compile, and at the first profile that fails. This compiles all
       # the others too, so that one run reports every MSVC error.
@@ -145,13 +135,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: miette
-      - uses: actions/checkout@v7
-        with:
-          repository: AKJ7/result
-          ref: ${{ env.RESULT_REF }}
-          path: result
 
       - name: Install the compilers
         run: |
@@ -159,8 +142,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends g++-14 clang-20 libc++-20-dev libc++abi-20-dev
 
       - uses: AKJ7/cortex/setup-cx@v1.5.0
-        with:
-          working-directory: miette
 
       - name: Headers, configurations and misuse
         run: |
@@ -181,6 +162,42 @@ jobs:
       - name: Package
         run: cx package --list
 
+  # <miette/derive.hpp> needs GCC 16, which isn't in Ubuntu 24.04.
+  reflection:
+    runs-on: ubuntu-24.04
+    container: gcc:16
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake ninja-build
+
+      - uses: AKJ7/cortex/setup-cx@v1.5.0
+
+      - name: Tests
+        run: cx test --profile cxx26 --deny-warnings --no-fail-fast
+
+      - name: Example
+        run: diff -u examples/expected/derive.txt <(cx run -q --profile cxx26 --example derive)
+
+      - name: Headers, configurations and misuse
+        run: scripts/check-headers.sh
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: AKJ7/cortex/setup-cx@v1.5.0
+
+      - name: Publish (dry run)
+        env:
+          CXX: g++-14
+        run: scripts/check-publish.sh
+
   fuzz:
     runs-on: ubuntu-24.04
     env:
@@ -189,13 +206,6 @@ jobs:
       FUZZ_SECONDS: ${{ github.event_name == 'schedule' && 600 || 60 }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: miette
-      - uses: actions/checkout@v7
-        with:
-          repository: AKJ7/result
-          ref: ${{ env.RESULT_REF }}
-          path: result
 
       - name: Install the compiler
         run: |
@@ -203,8 +213,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends clang-20 libclang-rt-20-dev
 
       - uses: AKJ7/cortex/setup-cx@v1.5.0
-        with:
-          working-directory: miette
 
       - name: Fuzz
         run: |
@@ -217,7 +225,7 @@ jobs:
         if: failure()
         with:
           name: fuzz-artifacts
-          path: miette/target/fuzz/artifacts
+          path: target/fuzz/artifacts
 
   coverage:
     runs-on: ubuntu-24.04
@@ -225,13 +233,6 @@ jobs:
       CXX: g++-14
     steps:
       - uses: actions/checkout@v7
-        with:
-          path: miette
-      - uses: actions/checkout@v7
-        with:
-          repository: AKJ7/result
-          ref: ${{ env.RESULT_REF }}
-          path: result
 
       - name: Install the compiler
         run: |
@@ -239,8 +240,6 @@ jobs:
           sudo apt-get install -y --no-install-recommends g++-14
 
       - uses: AKJ7/cortex/setup-cx@v1.5.0
-        with:
-          working-directory: miette
 
       - name: Coverage
         run: |
@@ -250,4 +249,4 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: miette/coverage.info
+          path: coverage.info

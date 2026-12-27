@@ -71,6 +71,7 @@ What you don't set in `MietteHandlerOpts` still depends on the terminal:
 | `show_related_errors_as_siblings()`, `show_related_errors_as_nested()` | siblings: after the report |
 | `wrap_lines(bool)`, `break_words(bool)`, `word_separator(...)`, `word_splitter(...)` | texts are wrapped, wherever Unicode allows it |
 | `footer(text)` | none |
+| `with_syntax_highlighting(highlighter)`, `without_syntax_highlighting()` | without; see [below](#syntax-highlighting) |
 | `force_graphical(bool)`, `force_narrated(bool)` | `NO_GRAPHICS` decides |
 
 A report asks the hook when it is made, and keeps its handler: `report.handler()`.
@@ -112,6 +113,81 @@ diagnostic code: cx::manifest::bad_version
 ```text
 {"message": "the version must be a string","code": "cx::manifest::bad_version","severity": "error","causes": [],"help": "quote it: version = \"1.0\"","filename": "cx.toml","labels": [{"label": "this is a number","span": {"offset": 34,"length": 3}}],"related": []}
 ```
+
+## Syntax highlighting
+
+`SyntaxHighlighter` colors the source code in drawn reports. It knows C, C++, Rust, Python, shell scripts, TOML, YAML and JSON:
+
+```cpp
+// For the whole program, in main. Without color, there is no highlighting either.
+const auto installed = miette::set_hook([](miette::DiagnosticRef) {
+    return std::make_unique<miette::MietteHandler>(
+        miette::MietteHandlerOpts().with_syntax_highlighting(miette::SyntaxHighlighter()).build());
+});
+```
+
+The language is the one given to `NamedSource::with_language`; or else the extension of the name decides, or a `#!` in the first
+line. Source code in another language stays as it is, and so do underlines and the texts of labels. The colors are the 16 of
+the user's terminal theme:
+
+```cpp
+// The same with a color of your own.
+miette::SyntaxStyles styles = miette::SyntaxStyles::ansi();
+styles.comment = {.italic = true};
+print(miette::GraphicalReportHandler(theme).with_syntax_highlighting(miette::SyntaxHighlighter(styles)), d);
+```
+
+It recognizes words, comments and strings, not grammar, and only sees the lines that are shown. When these start inside a string
+of several lines, their colors can be wrong.
+
+For another language, or a real parser, derive from `miette::Highlighter`. It gets each snippet, and returns the parts of each line to
+paint:
+
+```cpp
+// A highlighter of your own: it paints numbers. The state is made for each snippet, and sees its lines in order.
+class Numbers final : public miette::Highlighter {
+public:
+    std::unique_ptr<miette::HighlighterState> start_highlighter_state(const miette::SpanContents&) const override {
+        return std::make_unique<State>();
+    }
+```
+
+The rest of it is in `examples/highlighting.cpp`.
+
+## Many diagnostics
+
+A compiler or a linter finds many problems in one run. `miette::Emitter`, from `<miette/emitter.hpp>`, prints them as they come, and
+at the end how many there were:
+
+```cpp
+miette::Result<> check_all(miette::EmitterOpts options) {
+    miette::Emitter emitter(std::move(options));
+    lint(emitter, "a.toml", "x = = 1\n");
+    lint(emitter, "b.toml", "y =\t2\n");
+    return emitter.finish(); // prints the summary; an error if there was one
+}
+```
+
+`emit` takes a report or any diagnostic, and can be called by several threads. The formats are `Human`, which is what reports look
+like; `Json`, one object per line; and `Short`, which editors find errors in:
+
+```text
+a.toml:1:3: error[lint::equals]: `=` twice
+b.toml:1:4: warning[lint::tab]: a tab
+error: aborting due to 1 previous error; 1 warning emitted
+```
+
+| Option | Default |
+| --- | --- |
+| `max_errors(n)` | no limit; when it is reached, `emit` returns false and prints nothing more |
+| `format(format)` | `Format::Human` |
+| `deduplicate(bool)` | on: a diagnostic that says the same about the same place is printed once |
+| `sorted(bool)` | off; when on, `finish` prints everything, by source name and offset |
+| `deny_warnings(bool)` | off; when on, `finish` also fails when there were only warnings |
+| `output(function)` | standard error |
+
+`finish` fails with an `EmittedErrors`. When `main` returns it, `RESULT_MAIN` exits with 1 and doesn't print the summary again.
+Rust's miette has no emitter.
 
 ## A handler of your own
 

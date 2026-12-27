@@ -38,6 +38,7 @@ public:
     explicit WrapperNode(std::unique_ptr<ReportNode> inner) noexcept
         : ReportNode(inner->location()), inner_(std::move(inner)) {
         set_handler(inner_->handler());
+        set_backtrace(inner_->backtrace());
     }
 
     [[nodiscard]] void* find(const void* tag) noexcept override { return inner_->find(tag); }
@@ -108,6 +109,10 @@ Report Report::msg(std::string message, std::source_location location) {
 void Report::capture_handler() {
     if (!node_->handler()) {
         node_->set_handler(detail::make_handler(node_->diagnostic()));
+        if (std::shared_ptr<const Backtrace> backtrace = detail::capture_backtrace()) {
+            node_->set_backtrace(backtrace);
+            node_->handler()->set_backtrace(std::move(backtrace));
+        }
     }
 }
 

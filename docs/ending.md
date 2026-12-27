@@ -77,7 +77,8 @@ Error:   × Main thread panicked.
 What happens after that doesn't change: `result` throws a `result::BadResultAccess`, or aborts in a program without
 exceptions. The hook replaces a handler you set with `result::set_panic_handler`.
 
-Unlike Rust's miette, there is no backtrace, and no advice to ask for one.
+Unlike Rust's miette, there is no advice to ask for a backtrace. A program that has [backtraces](reports.md#backtraces) also
+prints one for a panic.
 
 ## Uncaught exceptions
 

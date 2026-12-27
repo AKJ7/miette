@@ -11,6 +11,7 @@
 #include <format>
 #include <string>
 
+#include <miette/emitter.hpp>
 #include <miette/format.hpp>
 #include <miette/interop.hpp>
 
@@ -106,12 +107,16 @@ bool print_exception() {
 } // namespace
 
 int detail::end_with_report(const Report& report) {
-    print_error(render(report));
+    if (!report.diagnostic().is<EmittedErrors>()) { // whose message is printed already
+        print_error(render(report));
+    }
     return report.exit_code().value_or(1);
 }
 
 int detail::end_with_diagnostic(DiagnosticRef diagnostic) {
-    print_error(render(diagnostic));
+    if (!diagnostic.is<EmittedErrors>()) {
+        print_error(render(diagnostic));
+    }
     return diagnostic.exit_code().value_or(1);
 }
 
