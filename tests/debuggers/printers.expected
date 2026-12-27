@@ -1,0 +1,16 @@
+offset = 7
+span = [10, 13)
+label = [10, 13) "here"
+underline = [10, 13)
+primary = [10, 13) "here" primary
+source = NamedSource("cx.toml")
+plain = MietteDiagnostic("something broke")
+full = MietteDiagnostic("something broke", code = "app::broke", severity = Warning) = {help = "try again", labels[0] = [10, 13) "here"}
+made = Report("port 70000 is out of range") = {diagnostic = MietteDiagnostic("port 70000 is out of range")}
+wrapped = Report("failed to build": "failed to load": "something broke", code = "app::broke", severity = Warning) = {diagnostic = MietteDiagnostic("something broke", code = "app::broke", severity = Warning) = {help = "try again", labels[0] = [10, 13) "here"}}
+with_source = Report("something broke") = {diagnostic = MietteDiagnostic("something broke"), source_code = NamedSource("cx.toml")}
+own = Report("failed to load": app::BadVersion, code = "manifest::bad_version") = {diagnostic = {src = NamedSource("cx.toml"), span = [10, 13)}}
+described = Report("only a text") = {original = "only a text"}
+from_error = Report("outer": "inner")
+moved = Report(<moved-from>)
+ref = DiagnosticRef("something broke", code = "app::broke", severity = Warning)

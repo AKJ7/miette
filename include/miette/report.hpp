@@ -46,6 +46,7 @@
 #include "detail/config.hpp"
 #include "diagnostic.hpp"
 #include "labeled_span.hpp"
+#include "macros.hpp"
 #include "miette_diagnostic.hpp"
 #include "report_handler.hpp"
 #include "source_code.hpp"
@@ -505,47 +506,3 @@ template <class D>
 
 } // namespace detail::report_arguments
 } // namespace miette
-
-/**
- * @def MIETTE_REPORT(options..., format, args...)
- * @brief Rust's `miette!` with options: a `Report` of what `MIETTE_DIAGNOSTIC` makes of the same arguments.
- *
- * @code
- * return miette::Err(MIETTE_REPORT(code = "net::timeout", help = "try again", "no answer from {}", host));
- * @endcode
- *
- * It also takes a single diagnostic, `MIETTE_REPORT(BadVersion{...})`. The report knows where the macro
- * was used.
- */
-#define MIETTE_REPORT(...)                                                                                                \
-    [&](::std::source_location miette_location) -> ::miette::Report {                                                     \
-        using ::miette::detail::options::code;                                                                            \
-        using ::miette::detail::options::help;                                                                            \
-        using ::miette::detail::options::labels;                                                                          \
-        using ::miette::detail::options::severity;                                                                        \
-        using ::miette::detail::options::url;                                                                             \
-        ::miette::detail::ignore_unused(code, help, labels, severity, url);                                               \
-        return ::miette::Report(::miette::detail::report_arguments::build_diagnostic(__VA_ARGS__), miette_location);      \
-    }(::std::source_location::current())
-
-/**
- * @def MIETTE_BAIL(options..., format, args...)
- * @brief Rust's `bail!`: returns `Err(MIETTE_REPORT(...))` from the enclosing function.
- */
-#define MIETTE_BAIL(...) return ::result::Err(MIETTE_REPORT(__VA_ARGS__))
-
-/**
- * @def MIETTE_ENSURE(condition, options..., format, args...)
- * @brief Rust's `ensure!`: returns `Err(MIETTE_REPORT(...))` from the enclosing function unless the condition
- * holds.
- *
- * @code
- * MIETTE_ENSURE(port < 65536, code = "config::port", "port {} is out of range", port);
- * @endcode
- */
-#define MIETTE_ENSURE(condition, ...)                                                                                     \
-    do {                                                                                                                  \
-        if (!(condition)) {                                                                                               \
-            MIETTE_BAIL(__VA_ARGS__);                                                                                     \
-        }                                                                                                                 \
-    } while (false)

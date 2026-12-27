@@ -50,6 +50,7 @@
 #include "detail/config.hpp"
 #include "detail/parts.hpp"
 #include "labeled_span.hpp"
+#include "macros.hpp"
 #include "source_code.hpp"
 
 namespace miette {
@@ -687,40 +688,3 @@ protected:
 };
 
 } // namespace miette
-
-/**
- * @def MIETTE_CHECK_DIAGNOSTIC(T)
- * @brief Checks at compile time that `T` is a diagnostic and that every member named like a part
- * of one can be used as that part, with an error per member that can't.
- *
- * Only `message()` is required, so a mistake in another part could otherwise go unnoticed. (A
- * misspelled name still does.) Use it after the type's definition:
- *
- * @code
- * MIETTE_CHECK_DIAGNOSTIC(BadVersion);
- * @endcode
- */
-#define MIETTE_CHECK_DIAGNOSTIC(...) static_assert(::miette::detail::check_diagnostic<__VA_ARGS__>())
-
-/**
- * @def MIETTE_LABELS(members...)
- * @brief In a diagnostic type, defines `labels()` to return the listed members.
- *
- * Each is a `miette::Label<"text">`, a `LabeledSpan` or a `SourceSpan` (underlined without a text),
- * or a `std::optional` or a range of them.
- *
- * @code
- * struct Duplicate {
- *     miette::NamedSource src;
- *     miette::Label<"first defined here"> first;
- *     miette::Label<"and again here"> second;
- *     MIETTE_LABELS(first, second)
- *
- *     std::string message() const { return "duplicate key"; }
- * };
- * @endcode
- */
-#define MIETTE_LABELS(...)                                                                                                \
-    [[nodiscard]] ::std::vector<::miette::LabeledSpan> labels() const {                                                   \
-        return ::miette::detail::collect_labels(__VA_ARGS__);                                                             \
-    }

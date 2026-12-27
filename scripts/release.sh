@@ -14,7 +14,8 @@
 #   4. the consumer project (scripts/check-consumer.sh);
 #   5. the headers in other configurations (scripts/check-headers.sh), for GCC and Clang;
 #   6. the examples and the documentation (scripts/check-docs.sh);
-#   7. `cx publish --dry-run` (scripts/check-publish.sh), then with --publish: `cx publish` and the git tag.
+#   7. the debugger views (scripts/check-debuggers.sh) and the module (scripts/check-module.sh);
+#   8. `cx publish --dry-run` (scripts/check-publish.sh), then with --publish: `cx publish` and the git tag.
 
 set -euo pipefail
 
@@ -34,7 +35,7 @@ while [[ $# -gt 0 ]]; do
         shift
         ;;
     -h | --help)
-        sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)
@@ -70,7 +71,8 @@ fi
 step "files of the package"
 files=$(cx package --list -q)
 echo "$files"
-for file in cx.toml README.md CHANGELOG.md LICENSE LICENSE-miette LICENSE-third-party include/miette/miette.hpp; do
+for file in cx.toml README.md CHANGELOG.md LICENSE LICENSE-miette LICENSE-third-party include/miette/miette.hpp \
+    modules/miette.cppm tools/gdb/miette_printers.py tools/lldb/miette_formatters.py tools/natvis/miette.natvis; do
     grep -qxF "$file" <<<"$files" || fail "the package doesn't have $file"
 done
 if grep -E '^(docs|consumer|scripts|target|\.github)/' <<<"$files"; then
@@ -94,6 +96,12 @@ done
 
 step "examples and documentation"
 scripts/check-docs.sh
+
+step "debugger views"
+scripts/check-debuggers.sh
+
+step "module"
+scripts/check-module.sh
 
 step "publish (dry run)"
 scripts/check-publish.sh "${registry_args[@]}"

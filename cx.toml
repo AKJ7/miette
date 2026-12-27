@@ -7,7 +7,7 @@ authors = [{ name = "AKJ7" }]
 language = "c++"
 standard = 20
 cx-version = "1.4"
-include = ["CHANGELOG.md", "LICENSE-miette", "LICENSE-third-party"]
+include = ["CHANGELOG.md", "LICENSE-miette", "LICENSE-third-party", "modules/**", "tools/**"]
 exclude = ["docs/**", "consumer/**", "scripts/**", ".github/**"]
 
 # From GitHub until `result` is in a registry; then a version, `^1.6`, which publishing this package needs.

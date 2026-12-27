@@ -21,6 +21,7 @@
 #include "detail/config.hpp"
 #include "diagnostic.hpp"
 #include "labeled_span.hpp"
+#include "macros.hpp"
 #include "source_code.hpp"
 
 namespace miette {
@@ -307,29 +308,3 @@ template <class... Args>
 
 } // namespace detail
 } // namespace miette
-
-/**
- * @def MIETTE_DIAGNOSTIC(options..., format, args...)
- * @brief Rust's `diagnostic!`: a `MietteDiagnostic` with a formatted message, and its other parts
- * as `name = value` before the format string.
- *
- * @code
- * auto d = MIETTE_DIAGNOSTIC(code = "parse::eof", help = "add a `]`",
- *                            "unexpected end of input after `{}`", key);
- * @endcode
- *
- * The names are `code`, `help`, `url`, `severity` and `labels` (`labels = {label1, label2}`), each
- * at most once. The format string is checked at compile time. Inside the macro these five names
- * mean the options, so a variable called `code` can't be an argument: use `make_diagnostic` and the
- * `with_` functions there. It can only be used inside a function.
- */
-#define MIETTE_DIAGNOSTIC(...)                                                                                            \
-    [&]() -> ::miette::MietteDiagnostic {                                                                                 \
-        using ::miette::detail::options::code;                                                                            \
-        using ::miette::detail::options::help;                                                                            \
-        using ::miette::detail::options::labels;                                                                          \
-        using ::miette::detail::options::severity;                                                                        \
-        using ::miette::detail::options::url;                                                                             \
-        ::miette::detail::ignore_unused(code, help, labels, severity, url);                                               \
-        return ::miette::detail::build_diagnostic(__VA_ARGS__);                                                           \
-    }()

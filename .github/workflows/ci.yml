@@ -1,6 +1,6 @@
 # Tests `miette` on Linux (GCC and Clang, oldest and newest), macOS (Apple Clang) and Windows (MSVC), and runs the
 # checks the test suite doesn't cover: the headers in other configurations, the examples and the documentation, the
-# benchmarks, the fuzz targets, code coverage, and reflection. A version tag also rehearses publishing.
+# benchmarks, the fuzz targets, the debugger views, the module, code coverage, and reflection. A version tag also rehearses publishing.
 name: ci
 
 on:
@@ -139,7 +139,8 @@ jobs:
       - name: Install the compilers
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++-14 clang-20 libc++-20-dev libc++abi-20-dev
+          sudo apt-get install -y --no-install-recommends g++-14 clang-20 libc++-20-dev libc++abi-20-dev \
+            clang-tools-20 ninja-build gdb lldb-20 python3-lldb-20
 
       - uses: AKJ7/cortex/setup-cx@v1.5.0
 
@@ -153,6 +154,17 @@ jobs:
         env:
           CXX: g++-14
         run: scripts/check-docs.sh
+
+      - name: Debugger views
+        env:
+          LLDB: lldb-20
+        run: |
+          CXX=g++-14 scripts/check-debuggers.sh
+          CXX=clang++-20 scripts/check-debuggers.sh
+
+      # Not with GCC 14, whose support for modules is experimental.
+      - name: C++20 module
+        run: CXX=clang++-20 scripts/check-module.sh
 
       - name: Benchmarks build and run
         env:

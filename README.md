@@ -70,6 +70,7 @@ cx::manifest::bad_version
 - **Backtraces,** where the standard library has `std::stacktrace`: see `docs/reports.md`.
 - **Themes.** miette's characters and styles, ready to change. Example: `themes`.
 - **No exceptions and no RTTI required.**
+- **Tooling.** Views for GDB, LLDB and Visual Studio, and `import miette;` as a C++20 module (see below).
 
 ## Usage
 
@@ -157,6 +158,19 @@ Run one with `cx run --example <name>`:
 | `source_code` | who owns the text, lines and columns, your own `SourceCode` |
 | `themes` | the ready-made themes, and changing one |
 
+## Debuggers and modules
+
+- **Debuggers:** `tools/gdb/miette_printers.py`, `tools/lldb/miette_formatters.py` and `tools/natvis/miette.natvis` show a
+  `Report` as `Report("failed to load": "bad version", code = "manifest::bad_version")`, with its diagnostic and source
+  code when expanded, and a `SourceSpan` as `[10, 13)`. The message of a type of your own is a function, which a debugger
+  doesn't call: its type is shown instead. Load them with `source <path>` in `~/.gdbinit`, with
+  `command script import <path>` in `~/.lldbinit`, or by adding the `.natvis` file to a Visual Studio project. `result`
+  has views of its own.
+- **Modules:** `modules/miette.cppm` is the library as `import miette;`, which exports the module `result` too. It needs
+  GCC 15 or Clang 20, or newer. Add it and `modules/result.cppm` of `result` to your build as module interface units (with
+  cx, copy both into your package's `src/`). For the macros, include `<miette/macros.hpp>` after the import, and
+  `<source_location>` and `<vector>` before it.
+
 ## Performance
 
 A `miette::Result` costs nothing extra as long as nothing goes wrong: it is as fast as a `result::Result` with a
@@ -186,6 +200,8 @@ $ CC=clang CXX=clang++ cx fuzz run render --time 60
 $ cx bench
 $ scripts/check-headers.sh
 $ scripts/check-docs.sh
+$ scripts/check-debuggers.sh
+$ scripts/check-module.sh
 $ scripts/check-consumer.sh
 $ scripts/check-publish.sh
 $ cx doc --open

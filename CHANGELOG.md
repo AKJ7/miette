@@ -46,6 +46,9 @@
   `set_backtrace_style` and `ReportHandler::set_backtrace`.
 - `<miette/derive.hpp>`: diagnostics from annotations, like Rust's `#[derive(Diagnostic)]`, on compilers with the reflection of
   C++26.
+- `modules/miette.cppm`, the library as a C++20 module, `import miette;`; and `<miette/macros.hpp>`, the macros alone, to
+  include after the import.
+- Views for debuggers in `tools/`: GDB, LLDB and Visual Studio show reports, diagnostics, labels and spans.
 - Guides in `docs/`: defining diagnostics, returning reports, printing them, how a program ends, and a reference for
   people who know Rust's miette. Examples, run with `cx run --example <name>`.
 

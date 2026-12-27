@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Visual Studio visualizers for the miette library. A Report shows what it owns: the message and the code of a
+  MietteDiagnostic, or a diagnostic of your own, under the messages that were put on top; a SourceSpan shows as
+  [10, 13), a LabeledSpan as [10, 13) "here". Add this file to a project (or to
+  %USERPROFILE%\Documents\Visual Studio 2022\Visualizers). It reads the library's storage layout, so it belongs to
+  the version it ships with.
+-->
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+  <Type Name="miette::SourceOffset">
+    <DisplayString>{offset_}</DisplayString>
+  </Type>
+
+  <!-- Also its derived class miette::Label. -->
+  <Type Name="miette::SourceSpan">
+    <DisplayString>[{start_.offset_}, {start_.offset_ + length_})</DisplayString>
+    <Expand>
+      <Item Name="offset">start_.offset_</Item>
+      <Item Name="length">length_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::LabeledSpan">
+    <DisplayString Condition="label_._Has_value &amp;&amp; primary_">{span_} {label_._Value} primary</DisplayString>
+    <DisplayString Condition="label_._Has_value">{span_} {label_._Value}</DisplayString>
+    <DisplayString Condition="primary_">{span_} primary</DisplayString>
+    <DisplayString>{span_}</DisplayString>
+    <Expand>
+      <Item Name="label" Condition="label_._Has_value">label_._Value</Item>
+      <Item Name="span">span_</Item>
+      <Item Name="primary">primary_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::NamedSource">
+    <DisplayString>NamedSource({name_})</DisplayString>
+    <Expand>
+      <Item Name="name">name_</Item>
+      <Item Name="language" Condition="language_._Has_value">language_._Value</Item>
+      <Item Name="source">source_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::MietteDiagnostic">
+    <DisplayString Condition="code_._Has_value">MietteDiagnostic({message_}, code = {code_._Value})</DisplayString>
+    <DisplayString>MietteDiagnostic({message_})</DisplayString>
+    <Expand>
+      <Item Name="message">message_</Item>
+      <Item Name="code" Condition="code_._Has_value">code_._Value</Item>
+      <Item Name="severity" Condition="severity_._Has_value">severity_._Value</Item>
+      <Item Name="help" Condition="help_._Has_value">help_._Value</Item>
+      <Item Name="url" Condition="url_._Has_value">url_._Value</Item>
+      <Item Name="labels">labels_</Item>
+      <Item Name="source_code" Condition="source_._Ptr != 0">source_</Item>
+    </Expand>
+  </Type>
+
+  <!-- What a Report owns: Visual Studio finds the type of the node by itself. -->
+  <Type Name="miette::detail::DiagnosticNode&lt;*&gt;">
+    <DisplayString>{diagnostic_}</DisplayString>
+    <Expand>
+      <Item Name="diagnostic">diagnostic_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::detail::DescribedNode&lt;*&gt;">
+    <DisplayString>{description_}</DisplayString>
+    <Expand>
+      <Item Name="original">original_</Item>
+      <Item Name="description">description_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::detail::ErrorMessage">
+    <DisplayString>{text_}</DisplayString>
+  </Type>
+
+  <Type Name="miette::detail::ErrorNode&lt;*&gt;">
+    <DisplayString>{messages_}</DisplayString>
+    <Expand>
+      <ExpandedItem>messages_</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::detail::`anonymous namespace'::ContextNode">
+    <DisplayString>{message_}: {inner_}</DisplayString>
+    <Expand>
+      <Item Name="message">message_</Item>
+      <Item Name="cause">inner_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::detail::`anonymous namespace'::SourceNode">
+    <DisplayString>{inner_}</DisplayString>
+    <Expand>
+      <Item Name="report">inner_</Item>
+      <Item Name="source_code">source_</Item>
+    </Expand>
+  </Type>
+
+  <Type Name="miette::Report">
+    <DisplayString Condition="node_._Mypair._Myval2 == 0">Report(&lt;moved-from&gt;)</DisplayString>
+    <DisplayString>Report({*node_._Mypair._Myval2})</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="node_._Mypair._Myval2 != 0">node_._Mypair._Myval2</ExpandedItem>
+    </Expand>
+  </Type>
+</AutoVisualizer>

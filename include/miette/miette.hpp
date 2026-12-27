@@ -36,6 +36,7 @@
 #include "interop.hpp"
 #include "json.hpp"
 #include "labeled_span.hpp"
+#include "macros.hpp"
 #include "miette_diagnostic.hpp"
 #include "narratable.hpp"
 #include "report.hpp"
