@@ -58,6 +58,18 @@ MietteDiagnostic MietteDiagnostic::and_labels(std::vector<LabeledSpan> labels) &
     return std::move(*this);
 }
 
+// --- fixes --------------------------------------------------------------------------------------
+
+MietteDiagnostic MietteDiagnostic::with_fix(Fix fix) && {
+    fixes_.clear();
+    return std::move(*this).and_fix(std::move(fix));
+}
+
+MietteDiagnostic MietteDiagnostic::and_fix(Fix fix) && {
+    fixes_.push_back(std::move(fix));
+    return std::move(*this);
+}
+
 // --- reading the parts --------------------------------------------------------------------------
 
 const std::string& MietteDiagnostic::message() const noexcept { return message_; }
@@ -66,6 +78,7 @@ std::optional<Severity> MietteDiagnostic::severity() const noexcept { return sev
 const std::optional<std::string>& MietteDiagnostic::help() const noexcept { return help_; }
 const std::optional<std::string>& MietteDiagnostic::url() const noexcept { return url_; }
 const std::vector<LabeledSpan>& MietteDiagnostic::labels() const noexcept { return labels_; }
+const std::vector<Fix>& MietteDiagnostic::fixes() const noexcept { return fixes_; }
 const SourceCode* MietteDiagnostic::source_code() const noexcept { return source_.get(); }
 
 namespace detail {

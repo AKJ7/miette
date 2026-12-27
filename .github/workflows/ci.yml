@@ -1,6 +1,8 @@
 # Tests `miette` on Linux (GCC and Clang, oldest and newest), macOS (Apple Clang) and Windows (MSVC), and runs the
 # checks the test suite doesn't cover: the headers in other configurations, the examples and the documentation, the
-# benchmarks, the fuzz targets, the debugger views, the module, code coverage, and reflection. A version tag also rehearses publishing.
+# benchmarks, the fuzz targets, the debugger views, the module, code coverage, reflection, the changes since the last release, and
+# the other build systems: CMake, Conan and vcpkg. Once a week it compares the output with Rust's miette, and looks for a newer one.
+# A version tag also rehearses publishing.
 name: ci
 
 on:
@@ -134,13 +136,16 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     steps:
+      # With the tags: the API and the output are compared with those of the last one.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Install the compilers
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++-14 clang-20 libc++-20-dev libc++abi-20-dev \
-            clang-tools-20 ninja-build gdb lldb-20 python3-lldb-20
+            clang-tools-20 ninja-build gdb lldb-20 python3-lldb-20 python3-jsonschema
 
       - uses: AKJ7/cortex/setup-cx@v1.5.0
 
@@ -171,8 +176,92 @@ jobs:
           CXX: g++-14
         run: cx bench -- --benchmark_min_time=0.001s >/dev/null
 
+      - name: SARIF against the official schema
+        env:
+          PYTHON: /usr/bin/python3 # which has the package of Ubuntu
+        run: scripts/check-sarif.sh
+
+      - name: Changes since the last release
+        run: CXX=clang++-20 scripts/check-semver.sh
+
       - name: Package
         run: cx package --list
+
+  # Installs with CMake, static and shared, and builds consumer/ against the installed library.
+  cmake:
+    name: cmake-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            cxx: g++-14
+            args: --tests # once: the job `test` has the platforms
+          - os: macos-latest
+          - os: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the compiler
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-14
+
+      - name: Install, and build a program with it
+        run: |
+          [ -z "${{ matrix.cxx }}" ] || export CXX=${{ matrix.cxx }}
+          scripts/check-cmake.sh ${{ matrix.args }}
+
+  # `result` isn't in the registries of Conan and vcpkg: it comes from its own repository, at the version of cx.toml.
+  conan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Package it, and build consumer/ with it
+        run: |
+          pipx install "conan>=2,<3"
+          conan profile detect
+          tag=$(sed -n 's/^result = .* tag = "\([^"]*\)".*/\1/p' cx.toml)
+          git clone -q --depth 1 --branch "$tag" https://github.com/AKJ7/result "$RUNNER_TEMP/result"
+          conan create "$RUNNER_TEMP/result" -s compiler.cppstd=20
+          conan create . -s compiler.cppstd=20
+          conan create . -s compiler.cppstd=20 -o "miette/*:shared=True"
+
+  vcpkg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # --classic: the checkout has a vcpkg.json, which would select manifest mode.
+      - name: Install the ports
+        run: |
+          tag=$(sed -n 's/^result = .* tag = "\([^"]*\)".*/\1/p' cx.toml)
+          git clone -q --depth 1 --branch "$tag" https://github.com/AKJ7/result "$RUNNER_TEMP/result"
+          "$VCPKG_INSTALLATION_ROOT/vcpkg" install miette --classic --overlay-ports=ports \
+            --overlay-ports="$RUNNER_TEMP/result/ports"
+
+      - name: Build consumer/ with it
+        run: |
+          cmake -S consumer -B build/consumer -DVCPKG_MANIFEST_MODE=OFF \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          cmake --build build/consumer
+          diff -u consumer/expected.txt <(build/consumer/miette-consumer)
+
+  # The output against that of Rust's miette, which the runner has a Cargo for.
+  upstream:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The expected output is that of miette
+        run: scripts/check-upstream.sh
+
+      - name: A newer miette
+        if: github.event_name == 'schedule'
+        run: scripts/check-upstream.sh --newest
 
   # <miette/derive.hpp> needs GCC 16, which isn't in Ubuntu 24.04.
   reflection:
@@ -230,6 +319,7 @@ jobs:
         run: |
           cx fuzz run render --time "$FUZZ_SECONDS"
           cx fuzz run unicode --time "$FUZZ_SECONDS"
+          cx fuzz run fixes --time "$FUZZ_SECONDS"
           mkdir -p target/fuzz/corpus/cases # libFuzzer writes into the first directory
           cx fuzz run cases --time "$FUZZ_SECONDS" -- "$PWD/target/fuzz/corpus/cases" "$PWD/tests/cases"
 

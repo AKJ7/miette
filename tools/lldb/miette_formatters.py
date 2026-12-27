@@ -115,7 +115,10 @@ def label_summary(value, _dict):
     label = _optional(_member(value, "label_"))
     if label is not None:
         text += " " + _text(label)
-    return text + (" primary" if _member(value, "primary_").GetValueAsUnsigned() else "")
+    if _member(value, "primary_").GetValueAsUnsigned():
+        text += " primary"
+    source = _dynamic(_pointer_in(_member(value, "source_")))  # only that of a label in another source
+    return text + (" in %s" % (source.GetSummary() or _type_name(source)) if source is not None else "")
 
 
 def named_source_summary(value, _dict):

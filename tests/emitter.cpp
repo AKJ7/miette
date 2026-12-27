@@ -3,6 +3,10 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -172,6 +176,103 @@ TEST(Emitter, ShortLinesForRelatedDiagnostics) {
     many.others.emplace_back(error("two").with_label(LabeledSpan::underline({90, 1})));
     emitter.emit(std::move(many));
     EXPECT_EQ(out, "error: many\nm.txt:2:1: error: one\nerror: two\n");
+}
+
+// --- SARIF --------------------------------------------------------------------------------------
+
+/** @brief Everything SARIF has a place for. */
+std::string sarif(EmitterOpts options) {
+    std::string out;
+    const miette::NamedSource source("src\\a b.txt", std::string("h\u00e9llo {w}\r\nsecond line\n"));
+    Emitter emitter(std::move(options).format(Format::Sarif).output([&](std::string_view text) { out += text; }));
+    MietteDiagnostic full = error("bad {word}")
+                                .with_code("a::b")
+                                .with_url("https://example.org/a b")
+                                .with_help("say \"world\"")
+                                .with_source_code(source)
+                                .with_label(LabeledSpan::at({0, 6}, "first"))
+                                .and_label(LabeledSpan::new_primary_with_span("this one", {7, 3}))
+                                .and_label(LabeledSpan::at({0, 1}, "elsewhere").in(miette::NamedSource("/abs/x.h", "x")))
+                                .with_fix(miette::Fix("say it").replace({8, 1}, "world").insert(24, "end\n"))
+                                .and_fix(miette::Fix("a guess").insert(0, "x").maybe_incorrect());
+    emitter.emit(miette::Report(std::move(full)).wrap_err("failed"));
+    emitter.emit(warning("no place"));
+    emitter.emit(error("no name").with_code("a::b").with_severity(Severity::Advice).with_source_code("ab").with_label(
+        LabeledSpan::underline({0, 1})));
+    Many many;
+    many.others.emplace_back(error("one").with_code("other").with_label(LabeledSpan::underline({3, 1})));
+    emitter.emit(std::move(many));
+    EXPECT_EQ(out, ""); // it is one document
+    EXPECT_TRUE(emitter.finish().is_err());
+    return out;
+}
+
+TEST(Emitter, WritesSarif) {
+    const std::filesystem::path path = std::filesystem::path(__FILE__).parent_path() / "data" / "emitter.sarif";
+    const std::string actual = sarif(EmitterOpts().tool("mylint", "1.2.0"));
+    if (std::getenv("MIETTE_UPDATE_SNAPSHOTS") != nullptr) {
+        std::ofstream(path, std::ios::binary) << actual;
+        return;
+    }
+    std::ifstream file(path, std::ios::binary);
+    std::string expected((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    std::erase(expected, '\r');
+    EXPECT_EQ(expected, actual);
+}
+
+TEST(Emitter, WritesSarifWithoutDiagnostics) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Sarif));
+    EXPECT_TRUE(emitter.finish().is_ok());
+    EXPECT_EQ(out, R"({"$schema": "https://json.schemastore.org/sarif-2.1.0.json","version": "2.1.0","runs": [)"
+                   R"({"tool": {"driver": {"name": "miette","rules": []}},"columnKind": "unicodeCodePoints","results": []}]})"
+                   "\n");
+}
+
+TEST(Emitter, SarifNamesFilesAsUris) {
+    const auto uri = [](const std::string& name) {
+        std::string out;
+        Emitter emitter(to(out).format(Format::Sarif));
+        emitter.emit(at(name, 0, "m"));
+        EXPECT_TRUE(emitter.finish().is_err());
+        const std::size_t start = out.find("\"uri\": \"") + 8;
+        return out.substr(start, out.find('"', start) - start);
+    };
+    EXPECT_EQ(uri("src/a.c"), "src/a.c");
+    EXPECT_EQ(uri("src\\a.c"), "src/a.c");
+    EXPECT_EQ(uri("/home/a#b.c"), "file:///home/a%23b.c");
+    EXPECT_EQ(uri("C:\\x\\a.c"), "file:///C:/x/a.c");
+    EXPECT_EQ(uri("<stdin>"), "%3Cstdin%3E");
+    EXPECT_EQ(uri("a:b%.c"), "a%3Ab%25.c");
+    EXPECT_EQ(uri("\u00e9.c"), "%C3%A9.c");
+}
+
+// --- fixes --------------------------------------------------------------------------------------
+
+TEST(Emitter, CollectsFixes) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short));
+    const auto fixed = [](const std::string& file, std::size_t offset, const std::string& text) {
+        return at(file, offset, "m").with_fix(miette::Fix("use " + text).replace({offset, 1}, text));
+    };
+    emitter.emit(fixed("a.txt", 0, "A"));
+    emitter.emit(fixed("b.txt", 1, "B"));
+    emitter.emit(fixed("a.txt", 0, "A"));                                                     // a duplicate
+    emitter.emit(miette::Report(fixed("a.txt", 3, "C")).wrap_err("on top"));
+    emitter.emit(error("no name").with_source_code("x").with_fix(miette::Fix("f").remove({0, 1}))); // left out
+    Many many;
+    many.others.emplace_back(error("one").with_fix(miette::Fix("related").insert(0, "-")));
+    emitter.emit(std::move(many));
+    EXPECT_TRUE(emitter.finish().is_err());
+
+    const std::vector<miette::SourceFixes> fixes = emitter.take_fixes();
+    ASSERT_EQ(fixes.size(), 3U);
+    EXPECT_EQ(fixes[0].source, "a.txt");
+    EXPECT_EQ(miette::apply_compatible_fixes("ab\ncd\n", fixes[0].fixes).text, "Ab\nCd\n");
+    EXPECT_EQ(fixes[1].source, "b.txt");
+    EXPECT_EQ(fixes[1].fixes.size(), 1U);
+    EXPECT_EQ(fixes[2].source, "m.txt");
+    EXPECT_TRUE(emitter.take_fixes().empty());
 }
 
 // --- options ------------------------------------------------------------------------------------

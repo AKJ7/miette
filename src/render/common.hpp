@@ -15,7 +15,7 @@
 
 #include <miette/diagnostic.hpp>
 
-namespace miette::render {
+namespace miette::rendering {
 
 // --- numbers ------------------------------------------------------------------------------------
 
@@ -91,8 +91,26 @@ struct Line {
 /** @brief The lines of what `read_span` returned, which they refer to. Only `\n` and `\r\n` end a line. */
 [[nodiscard]] std::vector<Line> split_lines(const SpanContents& contents);
 
-/** @brief The labels of a diagnostic, by offset. */
-[[nodiscard]] std::vector<LabeledSpan> sorted_labels(DiagnosticRef diagnostic);
+/** @brief The labels of a diagnostic that are in the same source. */
+struct SourceLabels {
+    const SourceCode* source;        ///< Never null. It lives as long as the diagnostic and `labels`.
+    std::vector<LabeledSpan> labels; ///< By offset.
+};
+
+/**
+ * @brief The labels of a diagnostic, by source: first the one of the primary label, or else of the first; then the others in the
+ * order of their first labels. Labels without any source are left out.
+ *
+ * @param diagnostic the diagnostic.
+ * @param source the source of the labels that don't have their own, or null.
+ */
+[[nodiscard]] std::vector<SourceLabels> labels_by_source(DiagnosticRef diagnostic, const SourceCode* source);
+
+/** @brief The source of a label when it isn't `source`, that of the diagnostic; or null. */
+[[nodiscard]] const SourceCode* other_source(const LabeledSpan& label, const SourceCode* source) noexcept;
+
+/** @brief The name of a source, if it has one and can be read at `span` or its beginning. */
+[[nodiscard]] std::optional<std::string> name_of(const SourceCode& source, const SourceSpan& span);
 
 /** @brief The span of a label. */
 [[nodiscard]] inline const SourceSpan& span_of(const LabeledSpan& label) noexcept { return label.inner(); }
@@ -130,4 +148,20 @@ private:
     std::vector<const Label*> open_; ///< The labels before it that aren't over yet.
 };
 
-} // namespace miette::render
+// --- fixes --------------------------------------------------------------------------------------
+
+/** @brief A line that a fix removes or adds. */
+struct ChangedLine {
+    bool added;         ///< Whether it is new.
+    std::size_t number; ///< From 1, in the old or in the new text.
+    std::string text;   ///< It, without the line end.
+};
+
+/**
+ * @brief The lines that are different after a fix, as in a diff: for each place, the old ones before the new ones.
+ *
+ * @return the lines, or none when the source can't be read there or the edits overlap.
+ */
+[[nodiscard]] std::vector<ChangedLine> changed_lines(const Fix& fix, const SourceCode& source);
+
+} // namespace miette::rendering

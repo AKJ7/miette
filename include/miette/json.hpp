@@ -20,6 +20,9 @@ namespace miette {
  * The keys are those of Rust's miette, in its order: `message`, `code`, `severity`, `causes`, `url`, `help`,
  * `filename`, `labels` and `related`. `code`, `url` and `help` are left out when the diagnostic has none, and
  * `filename` when there is no source code. The spans of labels are in bytes.
+ *
+ * Two keys are additions, and only there when they are needed: `fixes`, with the `Fix`es; and the `filename` of a label that
+ * isn't in the diagnostic's source.
  */
 class MIETTE_EXPORT JsonReportHandler final : public ReportHandler {
 public:

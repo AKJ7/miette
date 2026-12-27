@@ -1,0 +1,6 @@
+miette provides CMake targets:
+
+  find_package(miette CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE miette::miette)
+
+The C++20 module interface unit (import miette;) is at ${miette_MODULE_INTERFACE}.

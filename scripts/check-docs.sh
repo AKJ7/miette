@@ -47,6 +47,7 @@ done
 
 echo "== documents"
 python3 - README.md docs/*.md <<'PYTHON'
+import os
 import re
 import sys
 from pathlib import Path
@@ -79,7 +80,7 @@ for path, text in documents.items():
         if "://" in link:
             continue
         name, _, fragment = link.partition("#")
-        target = path.parent / name if name else path
+        target = Path(os.path.normpath(path.parent / name)) if name else path
         if not target.exists():
             errors.append(f"{path}: no file for the link {link}")
         elif fragment and fragment not in anchors.get(target, set()):
@@ -97,7 +98,8 @@ PYTHON
 
 echo "== API reference"
 log=$(cx doc --no-deps 2>&1) || fail "cx doc failed: $log"
-if grep warning <<<"$log" >&2; then
+# Doxygen doesn't know the tags of the README's banner, which has a dark version.
+if grep warning <<<"$log" | grep -vE 'README\.md:[0-9]+: warning: Unsupported xml/html tag </?(picture|source)> found' >&2; then
     fail "cx doc has warnings"
 fi
 

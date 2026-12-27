@@ -1,0 +1,10 @@
+[==========] Running 2 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 2 tests from Version
+[ RUN      ] Version.MustBeAString
+[       OK ] Version.MustBeAString
+[ RUN      ] Version.LooksLikeThis
+[       OK ] Version.LooksLikeThis
+[----------] Global test environment tear-down
+[==========] 2 tests from 1 test suite ran.
+[  PASSED  ] 2 tests.

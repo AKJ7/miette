@@ -50,6 +50,7 @@ public:
     [[nodiscard]] std::optional<std::string> url() const { return inner().url(); }
     [[nodiscard]] const SourceCode* source_code() const { return inner().source_code(); }
     [[nodiscard]] std::vector<LabeledSpan> labels() const { return inner().labels(); }
+    [[nodiscard]] std::vector<Fix> fixes() const { return inner().fixes(); }
     [[nodiscard]] std::optional<int> exit_code() const { return inner().exit_code(); }
     template <class F>
     void for_each_related(F&& f) const {
@@ -144,6 +145,7 @@ std::optional<std::string> Report::help() const { return diagnostic().help(); }
 std::optional<std::string> Report::url() const { return diagnostic().url(); }
 const SourceCode* Report::source_code() const { return diagnostic().source_code(); }
 std::vector<LabeledSpan> Report::labels() const { return diagnostic().labels(); }
+std::vector<Fix> Report::fixes() const { return diagnostic().fixes(); }
 std::optional<DiagnosticRef> Report::diagnostic_source() const { return diagnostic().diagnostic_source(); }
 std::optional<DiagnosticRef> Report::source() const { return diagnostic().source(); }
 std::optional<int> Report::exit_code() const { return diagnostic().exit_code(); }

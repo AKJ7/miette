@@ -25,5 +25,8 @@ escapes. In the output, only the escape character is replaced, by `\x1b`.
 | `cause {`, `diagnostic_source {`, `related {` | another diagnostic, up to `}` |
 | anything else | an option: see `graphical_handler` in `tests/support/case.hpp` |
 
+`scripts/check-upstream.sh` compares the output in the files with what Rust's miette really writes, and with `--update` writes it into
+them: that is how to add a case. The parts that a comment names are left alone.
+
 With the environment variable `MIETTE_UPDATE_SNAPSHOTS=1`, the test writes what this library renders into the files. Only
-do that for a new case or an intended difference from miette.
+do that for an intended difference from miette.

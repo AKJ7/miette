@@ -13,7 +13,8 @@
 //     import miette;
 //     #include <miette/macros.hpp>
 //
-// <miette/backtrace.hpp> and <miette/derive.hpp>, which a program asks for on their own, aren't in the module.
+// <miette/backtrace.hpp>, <miette/derive.hpp> and <miette/testing.hpp>, which a program asks for on their own, aren't in
+// the module.
 
 module;
 
@@ -35,6 +36,7 @@ using miette::MietteSpanContents;
 using miette::NamedSource;
 using miette::source_code;
 using miette::SourceCode;
+using miette::SourceIdentity;
 using miette::SourceOffset;
 using miette::SourceSpan;
 using miette::SpanContents;
@@ -48,6 +50,16 @@ using miette::DiagnosticRef;
 using miette::make_diagnostic;
 using miette::MietteDiagnostic;
 using miette::Severity;
+
+// fix.hpp
+using miette::apply_compatible_fixes;
+using miette::apply_fixes;
+using miette::Fix;
+using miette::FixedText;
+using miette::FixEdit;
+using miette::FixError;
+using miette::FixErrorKind;
+using miette::FixLevel;
 
 // report.hpp and interop.hpp
 using miette::Chain;
@@ -113,6 +125,7 @@ using miette::EmittedErrors;
 using miette::Emitter;
 using miette::EmitterOpts;
 using miette::Format;
+using miette::SourceFixes;
 
 // operators, found by argument-dependent lookup
 using miette::operator<<;

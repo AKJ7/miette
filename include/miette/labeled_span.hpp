@@ -7,12 +7,14 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include "detail/config.hpp"
+#include "source_code.hpp"
 #include "source_span.hpp"
 
 namespace miette {
@@ -22,6 +24,8 @@ namespace miette {
  *
  * One label of a diagnostic can be primary: its position is the one shown for the whole snippet.
  * Without a primary label, the first one's is.
+ *
+ * A label is in the source code of its diagnostic, unless `in` puts it into another.
  */
 class LabeledSpan {
 public:
@@ -122,13 +126,40 @@ public:
         return std::move(*this);
     }
 
-    /** @brief Whether the text, the span and `primary()` are the same. */
-    friend bool operator==(const LabeledSpan&, const LabeledSpan&) = default;
+    // --- another source -------------------------------------------------------------------------
+
+    /**
+     * @brief Puts the label in a source of its own, for a diagnostic about several files. Rust's miette can't do that.
+     *
+     * @code
+     * miette::LabeledSpan::at(declaration, "declared here").in(header)
+     * @endcode
+     *
+     * @param source any `SourceCode`, or text (see `TextSource` for who owns it). Labels in copies of a `NamedSource` or a
+     * `TextSource` are in the same source; for a `SourceCode` of your own, share it with a `std::shared_ptr`.
+     * @return the changed label.
+     */
+    template <::miette::source_code S>
+    [[nodiscard]] LabeledSpan in(S&& source) && {
+        source_ = detail::share_source(std::forward<S>(source));
+        return std::move(*this);
+    }
+
+    /** @brief The source given to `in`, or null when the label is in the diagnostic's. */
+    [[nodiscard]] const SourceCode* source_code() const noexcept MIETTE_LIFETIMEBOUND { return source_.get(); }
+
+    /** @brief Whether the text, the span, `primary()` and the source are the same. */
+    friend bool operator==(const LabeledSpan& a, const LabeledSpan& b) noexcept {
+        return a.label_ == b.label_ && a.span_ == b.span_ && a.primary_ == b.primary_ &&
+               (a.source_ == b.source_ ||
+                (a.source_ != nullptr && b.source_ != nullptr && a.source_->identity() == b.source_->identity()));
+    }
 
 private:
     std::optional<std::string> label_;
     SourceSpan span_;
     bool primary_ = false;
+    std::shared_ptr<const SourceCode> source_; ///< Null for the diagnostic's.
 };
 
 namespace detail {
@@ -185,11 +216,13 @@ public:
 /** @brief Hashes a `LabeledSpan`. */
 template <>
 struct std::hash<miette::LabeledSpan> {
-    /** @brief The hash of the text, the span and `primary()`. */
+    /** @brief The hash of the text, the span, `primary()` and the source. */
     std::size_t operator()(const miette::LabeledSpan& label) const noexcept {
         const std::size_t seed = miette::detail::hash_combine(std::hash<std::optional<std::string>>{}(label.label()),
                                                               std::hash<miette::SourceSpan>{}(label.inner()));
-        return miette::detail::hash_combine(seed, label.primary() ? 1 : 0);
+        const std::size_t source =
+            label.source_code() != nullptr ? std::hash<const void*>{}(label.source_code()->identity().text) : 0;
+        return miette::detail::hash_combine(miette::detail::hash_combine(seed, label.primary() ? 1 : 0), source);
     }
 };
 

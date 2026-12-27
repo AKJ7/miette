@@ -81,6 +81,7 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `Highlighter`, `HighlighterState`, `BlankHighlighter` | same | `highlight_line` returns `StyledSpan`s, which are ranges of the line |
 | `SyntectHighlighter` | `SyntaxHighlighter` | [another highlighter](rendering.md#syntax-highlighting), for fewer languages, and only on request |
 | `with_syntax_highlighting`, `without_syntax_highlighting` | same | |
+| *nothing* | `Emitter`, `Fix` and `apply_fixes`, `LabeledSpan::in` | additions: [many diagnostics](rendering.md#many-diagnostics), [fixes](defining-diagnostics.md#suggested-fixes), [labels in several files](defining-diagnostics.md#labels-in-several-files). Without them, the output is miette's |
 | `textwrap::WordSeparator`, `WordSplitter` | `WordSeparator`, `WordSplitter` | without the custom ones |
 
 ## `#[derive(Diagnostic)]`

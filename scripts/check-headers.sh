@@ -13,7 +13,8 @@
 #   scripts/check-headers.sh [--update-budget]
 #
 # Uses $CXX (default g++) with $CXXFLAGS (such as -stdlib=libc++); $RESULT_INCLUDE is the include directory of the
-# `result` package (default: the one of the version in cx.toml, which cx fetches).
+# `result` package (default: the one of the version in cx.toml, which cx fetches). <miette/testing.hpp> is compiled with the
+# GoogleTest of the tests, and left out where cx can't fetch it.
 
 set -euo pipefail
 
@@ -36,15 +37,24 @@ fail() {
 mkdir -p "$out/include/miette"
 echo "#define MIETTE_EXPORT" >"$out/include/miette/export.hpp"
 
+gtest=()
+if dir=$(scripts/dependency-dir.sh googletest 2>/dev/null); then
+    gtest=(-isystem "$dir/googletest/include" -isystem "$dir/googlemock/include")
+fi
+
 echo "== each header on its own ($cxx)"
 check_header() {
     echo "#include <miette/$(basename "$1")>" |
-        "$cxx" -std="$2" "${include[@]}" "${warn[@]}" -x c++ -fsyntax-only - ||
+        "$cxx" -std="$2" "${include[@]}" "${gtest[@]}" "${warn[@]}" -x c++ -fsyntax-only - ||
         fail "$1 doesn't compile on its own with -std=$2"
 }
 for std in c++20 c++23; do
     jobs=()
     for header in include/miette/*.hpp; do
+        if [[ $header == */testing.hpp && ${#gtest[@]} == 0 ]]; then
+            echo "skipped: $header needs GoogleTest"
+            continue
+        fi
         check_header "$header" $std &
         jobs+=($!)
         ((${#jobs[@]} % 6)) || wait "${jobs[-6]}" # so that not all run at once
@@ -129,6 +139,7 @@ misused_member "source_code must be a pointer or a reference" "miette::NamedSour
 misused_member "src must be a miette::SourceCode" "std::string src;"
 misused_member "labels() must return a range of miette::LabeledSpan" "int labels() const { return 1; }"
 misused_member "labels must be a member function" "std::vector<miette::LabeledSpan> labels;"
+misused_member "fixes() must return a range of miette::Fix" "std::string fixes() const { return {}; }"
 misused_member "related() must return a range of diagnostics" "std::vector<int> related() const { return {}; }"
 misused_member "diagnostic_source() must return a pointer or a reference" \
     "miette::MietteDiagnostic diagnostic_source() const { return miette::MietteDiagnostic(\"\"); }"

@@ -14,6 +14,7 @@
  * | `url()`               | where to read more                                   | none               |
  * | `source_code()`       | the `SourceCode` the labels are in                   | none               |
  * | `labels()`            | a range of `LabeledSpan`s                            | none               |
+ * | `fixes()`             | a range of `Fix`es, which change the source code       | none               |
  * | `related()`           | a range of other diagnostics                         | none               |
  * | `diagnostic_source()` | the cause, itself a diagnostic to show in full       | `source()`         |
  * | `source()`            | the cause, of which the message is shown             | `diagnostic_source()` |
@@ -34,6 +35,7 @@
 #pragma once
 
 #include <concepts>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -49,6 +51,7 @@
 
 #include "detail/config.hpp"
 #include "detail/parts.hpp"
+#include "fix.hpp"
 #include "labeled_span.hpp"
 #include "macros.hpp"
 #include "source_code.hpp"
@@ -56,6 +59,8 @@
 namespace miette {
 
 class Report;
+class MietteDiagnostic;
+class EmittedErrors;
 
 /** @brief How bad a diagnostic is, from the least to the most severe. */
 enum class Severity {
@@ -125,7 +130,7 @@ struct Visitor {
 
 /** @brief The parts of one diagnostic type, as functions of an erased pointer to it. */
 struct DiagnosticTable {
-    const void* tag;
+    const void* (*tag)() noexcept;
     std::string (*message)(const void*);
     std::optional<std::string> (*code)(const void*);
     Severity (*severity)(const void*);
@@ -133,15 +138,39 @@ struct DiagnosticTable {
     std::optional<std::string> (*url)(const void*);
     const SourceCode* (*source_code)(const void*);
     std::vector<LabeledSpan> (*labels)(const void*);
+    std::vector<Fix> (*fixes)(const void*);
     void (*related)(const void*, Visitor);
     std::optional<DiagnosticRef> (*diagnostic_source)(const void*);
     std::optional<DiagnosticRef> (*source)(const void*);
     std::optional<int> (*exit_code)(const void*);
 };
 
-/** @brief Its address identifies `T`. Not const, so no linker merges the tags of two types. */
+/**
+ * @brief Its address identifies `T`. Not const, so no linker merges the tags of two types; and visible, so that a program and
+ * its shared libraries have the same one, except on Windows.
+ */
 template <class T>
-inline char type_tag = 0;
+MIETTE_DETAIL_VISIBLE inline char type_tag = 0;
+
+/** @brief Finds the tag of a type. */
+template <class T>
+struct TypeTag {
+    static const void* get() noexcept { return &type_tag<T>; }
+};
+
+// The library itself makes reports of these types, so their tags are in it, also when it is a DLL.
+template <>
+struct MIETTE_EXPORT TypeTag<MietteDiagnostic> {
+    static const void* get() noexcept;
+};
+template <>
+struct MIETTE_EXPORT TypeTag<EmittedErrors> {
+    static const void* get() noexcept;
+};
+template <>
+struct MIETTE_EXPORT TypeTag<std::exception_ptr> {
+    static const void* get() noexcept;
+};
 
 /** @brief The `DiagnosticTable` of `T`, defined below. */
 template <class T>
@@ -190,6 +219,8 @@ public:
     [[nodiscard]] const SourceCode* source_code() const { return table_->source_code(object_); }
     /** @brief The labels, in the diagnostic's order. */
     [[nodiscard]] std::vector<LabeledSpan> labels() const { return table_->labels(object_); }
+    /** @brief The changes to the source code that solve the problem, in the diagnostic's order. */
+    [[nodiscard]] std::vector<Fix> fixes() const { return table_->fixes(object_); }
 
     /**
      * @brief Calls `f` with a `DiagnosticRef` for each related diagnostic.
@@ -220,7 +251,7 @@ public:
     /** @brief Whether this refers to a `D`, made from a `D` (and not from a base of it). */
     template <class D>
     [[nodiscard]] bool is() const noexcept {
-        return table_->tag == &detail::type_tag<D>;
+        return table_->tag() == detail::TypeTag<D>::get();
     }
 
     /** @brief The diagnostic if `is<D>()`, or null. */
@@ -232,7 +263,7 @@ public:
     /** @cond MIETTE_INTERNAL */
     /** @brief Whether both refer to the same object, as the same type. */
     [[nodiscard]] bool same_as(DiagnosticRef other) const noexcept {
-        return object_ == other.object_ && table_->tag == other.table_->tag;
+        return object_ == other.object_ && table_->tag() == other.table_->tag();
     }
     /** @endcond */
 
@@ -375,6 +406,7 @@ MIETTE_DETAIL_HAS(url, text)
 MIETTE_DETAIL_HAS(severity, severity_value)
 MIETTE_DETAIL_HAS(source_code, source_ref)
 MIETTE_DETAIL_HAS_FUNCTION(labels, label_values)
+MIETTE_DETAIL_HAS_FUNCTION(fixes, fix_values)
 MIETTE_DETAIL_HAS_FUNCTION(related, related_values)
 MIETTE_DETAIL_HAS_FUNCTION(diagnostic_source, diagnostic_ref)
 MIETTE_DETAIL_HAS_FUNCTION(source, diagnostic_ref)
@@ -432,6 +464,7 @@ constexpr bool part_serves_both() {
 #define MIETTE_DETAIL_SOURCE_TYPES                                                                                        \
     "a pointer or a reference to a miette::SourceCode that the diagnostic keeps (a NamedSource, for example)"
 #define MIETTE_DETAIL_LABEL_TYPES "a range of miette::LabeledSpan"
+#define MIETTE_DETAIL_FIX_TYPES "a range of miette::Fix"
 #define MIETTE_DETAIL_RELATED_TYPES "a range of diagnostics, of pointers to them, or of miette::DiagnosticRef"
 #define MIETTE_DETAIL_CAUSE_TYPES                                                                                         \
     "a pointer or a reference to a diagnostic that this one keeps, or a miette::DiagnosticRef"
@@ -446,6 +479,9 @@ template <class T>
 struct Erased {
     /** @brief The diagnostic behind the erased pointer. */
     static const T& self(const void* object) noexcept { return *static_cast<const T*>(object); }
+
+    /** @brief `TypeTag<T>::get`, whose own address isn't a constant when it is in a DLL. */
+    static const void* tag() noexcept { return TypeTag<T>::get(); }
 
     static std::string message(const void* object) {
         if constexpr (message_part::in_traits<T> || message_part::is_function<T>) {
@@ -515,6 +551,15 @@ struct Erased {
         return labels;
     }
 
+    static std::vector<Fix> fixes(const void* object) {
+        std::vector<Fix> fixes;
+        if constexpr (has_fixes<T>()) {
+            static_assert(fix_values<part_t<fixes_part, T>>, "a diagnostic's fixes() must return " MIETTE_DETAIL_FIX_TYPES);
+            append_fixes(fixes, fixes_part::get(self(object)));
+        }
+        return fixes;
+    }
+
     static void related(const void* object, Visitor visitor) {
         if constexpr (has_related<T>()) {
             static_assert(related_values<part_t<related_part, T>>,
@@ -563,8 +608,9 @@ struct Erased {
     }
 
     /** @brief What a `DiagnosticRef` to a `T` points to. */
-    static constexpr DiagnosticTable table{&type_tag<T>, &message, &code,    &severity,          &help,  &url,
-                                           &source_code, &labels,  &related, &diagnostic_source, &source, &exit_code};
+    static constexpr DiagnosticTable table{&tag,         &message, &code,  &severity, &help,              &url,
+                                           &source_code, &labels,  &fixes, &related,  &diagnostic_source, &source,
+                                           &exit_code};
 };
 
 /** @brief The part has a usable type, or isn't there. */
@@ -587,6 +633,8 @@ template <class V>
 struct UsableSource : std::bool_constant<source_ref<V>> {};
 template <class V>
 struct UsableLabels : std::bool_constant<label_values<V>> {};
+template <class V>
+struct UsableFixes : std::bool_constant<fix_values<V>> {};
 template <class V>
 struct UsableRelated : std::bool_constant<related_values<V>> {};
 template <class V>
@@ -618,6 +666,10 @@ consteval bool check_diagnostic() {
     static_assert(!labels_part::is_data<T>, "a diagnostic's labels must be a member function: labels()");
     static_assert(labels_part::is_data<T> || part_is_fine<labels_part, T, UsableLabels>(),
                   "a diagnostic's labels() must return " MIETTE_DETAIL_LABEL_TYPES);
+    static_assert(!fixes_part::is_not_const<T>, "a diagnostic's fixes() must be const");
+    static_assert(!fixes_part::is_data<T>, "a diagnostic's fixes must be a member function: fixes()");
+    static_assert(fixes_part::is_data<T> || part_is_fine<fixes_part, T, UsableFixes>(),
+                  "a diagnostic's fixes() must return " MIETTE_DETAIL_FIX_TYPES);
     static_assert(!related_part::is_not_const<T>, "a diagnostic's related() must be const");
     static_assert(!related_part::is_data<T>, "a diagnostic's related must be a member function: related()");
     static_assert(related_part::is_data<T> || part_is_fine<related_part, T, UsableRelated>(),
@@ -640,6 +692,7 @@ consteval bool check_diagnostic() {
 #undef MIETTE_DETAIL_TEXT_TYPES
 #undef MIETTE_DETAIL_SOURCE_TYPES
 #undef MIETTE_DETAIL_LABEL_TYPES
+#undef MIETTE_DETAIL_FIX_TYPES
 #undef MIETTE_DETAIL_RELATED_TYPES
 #undef MIETTE_DETAIL_CAUSE_TYPES
 
@@ -670,6 +723,8 @@ public:
     [[nodiscard]] virtual const SourceCode* source_code() const;
     /** @brief The labels; none by default. */
     [[nodiscard]] virtual std::vector<LabeledSpan> labels() const;
+    /** @brief Changes to the source code that solve the problem; none by default. */
+    [[nodiscard]] virtual std::vector<Fix> fixes() const;
     /** @brief References to related diagnostics that this one keeps; none by default. */
     [[nodiscard]] virtual std::vector<DiagnosticRef> related() const;
     /** @brief The cause to show in full, which this diagnostic keeps; none by default. */

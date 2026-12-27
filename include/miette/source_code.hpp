@@ -112,6 +112,16 @@ private:
     std::optional<std::string> language_;
 };
 
+/** @brief Which text a `SourceCode` is, to find the labels that are in the same one: see `SourceCode::identity`. */
+struct SourceIdentity {
+    const void* text = nullptr; ///< Where the text is, or the source itself.
+    std::size_t size = 0;       ///< The size of the text, if it is known.
+    std::string_view name{};    ///< The name of the source. Valid while the source is.
+
+    /** @brief Whether it is the same text, by the same name. Equal texts in two places aren't the same. */
+    friend bool operator==(const SourceIdentity&, const SourceIdentity&) = default;
+};
+
 /**
  * @brief Text that spans can be read from.
  *
@@ -135,6 +145,13 @@ public:
      */
     [[nodiscard]] virtual result::Result<std::unique_ptr<SpanContents>, MietteError>
     read_span(const SourceSpan& span, std::size_t context_lines_before, std::size_t context_lines_after) const = 0;
+
+    /**
+     * @brief Which text this is. Labels in sources with the same identity are drawn together.
+     *
+     * By default, every object is a text of its own. Override it when copies of yours have the same text.
+     */
+    [[nodiscard]] virtual SourceIdentity identity() const noexcept;
 
 protected:
     SourceCode() = default;
@@ -213,6 +230,8 @@ public:
     [[nodiscard]] result::Result<std::unique_ptr<SpanContents>, MietteError>
     read_span(const SourceSpan& span, std::size_t context_lines_before,
               std::size_t context_lines_after) const override;
+    /** @brief The text, which copies share. */
+    [[nodiscard]] SourceIdentity identity() const noexcept override;
 
 private:
     std::shared_ptr<const void> owner_; ///< Keeps the text alive; null when it is borrowed.
@@ -290,6 +309,8 @@ public:
     [[nodiscard]] result::Result<std::unique_ptr<SpanContents>, MietteError>
     read_span(const SourceSpan& span, std::size_t context_lines_before,
               std::size_t context_lines_after) const override;
+    /** @brief The inner source's text, by this name. */
+    [[nodiscard]] SourceIdentity identity() const noexcept override;
 
 private:
     std::shared_ptr<const SourceCode> source_; ///< Null only after a move.

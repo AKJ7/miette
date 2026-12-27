@@ -1,6 +1,6 @@
 # GDB pretty-printers for the miette library. A Report prints as its messages, its code and its severity,
 # `Report("failed to load": "bad version", code = "manifest::bad_version")`, with the diagnostic and the source code
-# as children; a SourceSpan as `[10, 13)`, a LabeledSpan as `[10, 13) "here"`. The message of a type of your own is a
+# as children; a SourceSpan as `[10, 13)`, a LabeledSpan as `[10, 13) "here"`, with its source code when it has its own. The message of a type of your own is a
 # function, which a debugger doesn't call, so the name of the type is there instead.
 #
 # Load them from ~/.gdbinit (or a project's .gdbinit):
@@ -143,7 +143,11 @@ class LabeledSpanPrinter:
         label = _optional(self.value["label_"])
         if label is not None:
             text += " " + _text(label)
-        return text + (" primary" if bool(self.value["primary_"]) else "")
+        if bool(self.value["primary_"]):
+            text += " primary"
+        source = _dynamic(_pointer_in(self.value["source_"]))  # only that of a label in another source
+        return text + (" in %s" % (_text(source) if _type_name(source).startswith("miette::") else _type_name(source))
+                       if source is not None else "")
 
 
 class NamedSourcePrinter:

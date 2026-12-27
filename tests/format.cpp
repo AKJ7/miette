@@ -1,5 +1,6 @@
 // Printing: std::format, streams, render and DebugReportHandler.
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <format>
@@ -10,6 +11,7 @@
 #include <type_traits>
 
 #include <miette/miette.hpp>
+#include <miette/testing.hpp>
 
 #include "support/types.hpp"
 
@@ -89,12 +91,14 @@ TEST(Format, Eprint) {
 static_assert(!std::is_convertible_v<Report, result::Error> && !std::is_convertible_v<DiagnosticRef, result::Error>);
 
 TEST(Format, ContextStillKeepsTheDiagnostic) {
+    using namespace miette::matchers; // NOLINT(google-build-using-namespace)
+    using ::testing::AllOf;
     const auto failed = result::Result<int, BadVersion>(result::in_place_err, bad_version()).context("outer");
     static_assert(std::is_same_v<decltype(failed), const miette::Result<int>>);
-    EXPECT_EQ(failed.error().code(), "cx::manifest::bad_version");
+    EXPECT_THAT(failed, IsErr(HasCode("cx::manifest::bad_version")));
     const auto again = miette::Result<int>(result::in_place_err, bad_version()).context("outer");
     static_assert(std::is_same_v<decltype(again), const miette::Result<int>>);
-    EXPECT_EQ(again.error().labels().size(), 1U);
+    EXPECT_THAT(again, IsErr(AllOf(HasMessage("outer"), HasLabelOn("1.0"))));
 }
 
 // --- DebugReportHandler -------------------------------------------------------------------------

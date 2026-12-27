@@ -1,0 +1,11 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(result @_miette_result_version@ CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/miette-targets.cmake")
+
+# The C++20 module interface unit, to add to your own build: `import miette;`.
+set_and_check(miette_MODULE_INTERFACE "@PACKAGE_MIETTE_DATA_DIR@/modules/miette.cppm")
+
+check_required_components(miette)

@@ -20,3 +20,14 @@
 #else
 #define MIETTE_LIFETIMEBOUND
 #endif
+
+/**
+ * @def MIETTE_DETAIL_VISIBLE
+ * @brief For a template that a program and its shared libraries must have in common, also with `-fvisibility=hidden`. Windows
+ * has nothing like it.
+ */
+#if defined(__GNUC__) && !defined(_WIN32) && !defined(__CYGWIN__)
+#define MIETTE_DETAIL_VISIBLE [[gnu::visibility("default")]]
+#else
+#define MIETTE_DETAIL_VISIBLE
+#endif

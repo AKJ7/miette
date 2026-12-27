@@ -8,14 +8,17 @@
 #
 # Stops at the first failure. Steps:
 #   1. the working tree is clean and on `main`, the version is new, the newest entry of CHANGELOG.md is for it, and no
-#      file mentions the private planning; with --publish, `result` comes from a registry;
+#      file mentions the private planning; the vcpkg manifests have the version; with --publish, `result` comes from a
+#      registry;
 #   2. the package has the files it should;
 #   3. the tests in the profiles debug, release and asan, with warnings as errors, for GCC and Clang;
-#   4. the consumer project (scripts/check-consumer.sh);
+#   4. the consumer project, with cx (scripts/check-consumer.sh) and with CMake (scripts/check-cmake.sh);
 #   5. the headers in other configurations (scripts/check-headers.sh), for GCC and Clang;
 #   6. the examples and the documentation (scripts/check-docs.sh);
 #   7. the debugger views (scripts/check-debuggers.sh) and the module (scripts/check-module.sh);
-#   8. `cx publish --dry-run` (scripts/check-publish.sh), then with --publish: `cx publish` and the git tag.
+#   8. the output against Rust's miette (scripts/check-upstream.sh) and against the schema of SARIF (scripts/check-sarif.sh), and
+#      the API and the output against the last release (scripts/check-semver.sh);
+#   9. `cx publish --dry-run` (scripts/check-publish.sh), then with --publish: `cx publish` and the git tag.
 
 set -euo pipefail
 
@@ -35,7 +38,7 @@ while [[ $# -gt 0 ]]; do
         shift
         ;;
     -h | --help)
-        sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
         exit 0
         ;;
     *)
@@ -64,6 +67,10 @@ newest=$(sed -n 's/^## \[\{0,1\}\([^] ]*\).*/\1/p' CHANGELOG.md | head -1)
 if git grep -inE 'road.?map'; then
     fail "these lines mention the private planning"
 fi
+for manifest in vcpkg.json ports/miette/vcpkg.json; do
+    grep -q "\"version\": \"$version\"" "$manifest" || fail "$manifest doesn't have the version $version"
+done
+grep -q "find_package(miette ${version%.*} " consumer/CMakeLists.txt || fail "consumer/CMakeLists.txt asks for another version"
 if $publish && grep -qE '^result = \{ (path|git) = ' cx.toml; then
     fail "cx.toml takes \`result\` from a directory or from git, which a registry refuses: use its version"
 fi
@@ -88,6 +95,7 @@ done
 
 step "consumer project"
 scripts/check-consumer.sh
+scripts/check-cmake.sh --tests
 
 for cxx in g++ clang++; do
     step "headers: $cxx"
@@ -102,6 +110,13 @@ scripts/check-debuggers.sh
 
 step "module"
 scripts/check-module.sh
+
+step "output: miette, and SARIF"
+scripts/check-upstream.sh
+scripts/check-sarif.sh
+
+step "changes since the last release"
+CXX=clang++ scripts/check-semver.sh
 
 step "publish (dry run)"
 scripts/check-publish.sh "${registry_args[@]}"

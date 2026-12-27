@@ -20,6 +20,7 @@
 
 #include "detail/config.hpp"
 #include "diagnostic.hpp"
+#include "fix.hpp"
 #include "labeled_span.hpp"
 #include "macros.hpp"
 #include "source_code.hpp"
@@ -134,6 +135,23 @@ public:
         return std::move(*this).and_labels(to_vector(labels));
     }
 
+    // --- fixes ----------------------------------------------------------------------------------
+
+    /**
+     * @brief Sets the only fix; the ones before are discarded.
+     *
+     * @param fix a change to the source code that solves the problem.
+     * @return the changed diagnostic.
+     */
+    [[nodiscard]] MietteDiagnostic with_fix(Fix fix) &&;
+    /**
+     * @brief Adds a fix after the others.
+     *
+     * @param fix a change to the source code that solves another part of the problem.
+     * @return the changed diagnostic.
+     */
+    [[nodiscard]] MietteDiagnostic and_fix(Fix fix) &&;
+
     // --- source code ----------------------------------------------------------------------------
 
     /**
@@ -162,6 +180,8 @@ public:
     [[nodiscard]] const std::optional<std::string>& url() const noexcept MIETTE_LIFETIMEBOUND;
     /** @brief The labels, in the order they were added. */
     [[nodiscard]] const std::vector<LabeledSpan>& labels() const noexcept MIETTE_LIFETIMEBOUND;
+    /** @brief The fixes, in the order they were added. */
+    [[nodiscard]] const std::vector<Fix>& fixes() const noexcept MIETTE_LIFETIMEBOUND;
     /** @brief The source code, or null. */
     [[nodiscard]] const SourceCode* source_code() const noexcept MIETTE_LIFETIMEBOUND;
 
@@ -185,6 +205,7 @@ private:
     std::optional<std::string> help_;
     std::optional<std::string> url_;
     std::vector<LabeledSpan> labels_;
+    std::vector<Fix> fixes_;
     std::shared_ptr<const SourceCode> source_;
 };
 

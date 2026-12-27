@@ -29,6 +29,7 @@
       <Item Name="label" Condition="label_._Has_value">label_._Value</Item>
       <Item Name="span">span_</Item>
       <Item Name="primary">primary_</Item>
+      <Item Name="source_code" Condition="source_._Ptr != 0">source_</Item>
     </Expand>
   </Type>
 

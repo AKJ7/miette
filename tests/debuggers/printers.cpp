@@ -31,6 +31,7 @@ int main() {
     const miette::LabeledSpan underline = miette::LabeledSpan::underline(span);
     const miette::LabeledSpan primary = miette::LabeledSpan::new_primary_with_span("here", span);
     const miette::NamedSource source("cx.toml", text);
+    const miette::LabeledSpan elsewhere = miette::LabeledSpan::at(span, "here").in(source);
     const miette::MietteDiagnostic plain("something broke");
     const miette::MietteDiagnostic full = miette::MietteDiagnostic("something broke")
                                               .with_code("app::broke")
@@ -48,5 +49,5 @@ int main() {
     const miette::Report target = std::move(moved);
     const miette::DiagnosticRef ref = full;
     inspect();
-    return static_cast<int>(offset.offset() + span.len() + label.len() + underline.len() + primary.len()) + (ref.code() && target.code());
+    return static_cast<int>(offset.offset() + span.len() + label.len() + underline.len() + primary.len() + elsewhere.len()) + (ref.code() && target.code());
 }

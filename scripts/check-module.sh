@@ -52,6 +52,7 @@ struct BadVersion {
     miette::Label<"this is a number"> span;
     MIETTE_LABELS(span)
 
+    std::vector<miette::Fix> fixes() const { return {miette::Fix("quote it").insert(10, "\"").insert(13, "\"")}; }
     std::string message() const { return "the version must be a string"; }
 };
 MIETTE_CHECK_DIAGNOSTIC(BadVersion);
@@ -83,6 +84,9 @@ constexpr std::string_view expected = R"(manifest::bad_version
    ·           ─┬─
    ·            ╰── this is a number
    ╰────
+  fix: quote it
+   1 - version = 1.0
+   1 + version = "1.0"
 )";
 
 } // namespace

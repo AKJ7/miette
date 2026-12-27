@@ -4,6 +4,7 @@ label = [10, 13) "here"
 underline = [10, 13)
 primary = [10, 13) "here" primary
 source = NamedSource("cx.toml")
+elsewhere = [10, 13) "here" in NamedSource("cx.toml")
 plain = MietteDiagnostic("something broke")
 full = MietteDiagnostic("something broke", code = "app::broke", severity = Warning) = {help = "try again", labels[0] = [10, 13) "here"}
 made = Report("port 70000 is out of range") = {diagnostic = MietteDiagnostic("port 70000 is out of range")}

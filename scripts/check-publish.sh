@@ -14,17 +14,11 @@ if ! grep -q '^result = { git = ' cx.toml; then
     exec cx publish --dry-run "$@"
 fi
 
-result=$(scripts/dependency-dir.sh result)
-version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$result/cx.toml" | head -1)
 work=$PWD/target/publish
 rm -rf "$work"
-mkdir -p "$work/index" "$work/result" "$work/miette"
-echo 'dl = "archives/{name}-{version}.tar.gz"' >"$work/index/config.toml"
-
-# Copies, because cx writes into the directory of the package.
-tar -c -C "$result" --exclude=./.git --exclude=./.cx-ok . | tar -x -C "$work/result"
+mkdir -p "$work/miette"
+version=$(scripts/local-index.sh "$work")
 cx package --list -q | tar -c -T - | tar -x -C "$work/miette"
-(cd "$work/result" && cx publish -q --index "$work/index" --no-verify --no-semver-check)
 sed -i.bak "s/^result = { git = [^,}]*, tag = [^,}]*/result = { version = \"^${version%.*}\"/" "$work/miette/cx.toml"
 rm "$work/miette/cx.toml.bak"
 

@@ -44,21 +44,36 @@ struct Fuzzed {
     std::string advice;
     miette::NamedSource src;
     std::vector<miette::LabeledSpan> spans;
+    std::vector<miette::Fix> changes;
     std::vector<Fuzzed> others;
 
     [[nodiscard]] const std::string& message() const { return text; }
     [[nodiscard]] const std::string& help() const { return advice; }
     [[nodiscard]] const std::vector<miette::LabeledSpan>& labels() const { return spans; }
+    [[nodiscard]] const std::vector<miette::Fix>& fixes() const { return changes; }
     [[nodiscard]] const std::vector<Fuzzed>& related() const { return others; }
     [[nodiscard]] const Fuzzed* diagnostic_source() const { return others.empty() ? nullptr : &others.front(); }
 };
 
 Fuzzed make(Input& input, int depth) {
-    Fuzzed d{input.text(), input.text(), miette::NamedSource(input.text(), input.text()), {}, {}};
+    Fuzzed d{input.text(), input.text(), miette::NamedSource(input.text(), input.text()), {}, {}, {}};
+    const miette::NamedSource other(input.text(), input.text());
     for (std::size_t n = input.number() % 6; n > 0; --n) {
         const std::size_t offset = input.number();
         const std::size_t length = input.number();
-        d.spans.emplace_back(input.text(), offset, length);
+        miette::LabeledSpan label(input.text(), offset, length);
+        const std::size_t kind = input.number();
+        label = std::move(label).set_primary((kind & 1U) != 0);
+        d.spans.push_back((kind & 2U) != 0 ? std::move(label).in(other) : std::move(label));
+    }
+    for (std::size_t n = input.number() % 3; n > 0; --n) {
+        miette::Fix fix(input.text());
+        for (std::size_t edits = input.number() % 4; edits > 0; --edits) {
+            const std::size_t offset = input.number();
+            const std::size_t length = input.number();
+            fix = std::move(fix).replace({offset, length}, input.text());
+        }
+        d.changes.push_back(std::move(fix));
     }
     if (depth < 3) {
         for (std::size_t n = input.number() % 3; n > 0; --n) {

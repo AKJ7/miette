@@ -55,6 +55,11 @@ int main() {
     const auto lines = check_all(miette::EmitterOpts().format(miette::Format::Short).output(print));
     std::cout << '\n';
     const auto json = check_all(miette::EmitterOpts().format(miette::Format::Json).output(print));
+    std::cout << '\n';
 
-    return human.is_err() && lines.is_err() && json.is_err() ? 0 : 1;
+    // For GitHub code scanning and other viewers of SARIF.
+    const auto sarif =
+        check_all(miette::EmitterOpts().format(miette::Format::Sarif).tool("mylint", "1.2.0").output(print));
+
+    return human.is_err() && lines.is_err() && json.is_err() && sarif.is_err() ? 0 : 1;
 }

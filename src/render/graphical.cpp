@@ -3,6 +3,8 @@
  * @brief `GraphicalReportHandler`: a port of Rust's miette 7.6.0, src/handlers/graphical.rs, function by
  * function, under the Apache License 2.0 (LICENSE-miette).
  *
+ * Labels in several sources and fixes are additions, which change nothing for a diagnostic without them.
+ *
  * It differs only where miette panics, gives up or loses its place: source code that isn't UTF-8, a source that
  * reads a span once but not twice, and diagnostics that refer to each other in a circle.
  */
@@ -24,11 +26,11 @@ namespace miette {
 namespace detail {
 namespace {
 
-using render::Cause;
-using render::end_of;
-using render::Level;
-using render::Line;
-using render::saturating_sub;
+using rendering::Cause;
+using rendering::end_of;
+using rendering::Level;
+using rendering::Line;
+using rendering::saturating_sub;
 
 /** @brief `text`, `count` times. */
 std::string repeat(std::string_view text, std::size_t count) {
@@ -163,6 +165,7 @@ public:
         render_causes(out, level, d, source);
         render_snippets(out, d, source);
         render_help(out, d);
+        render_fixes(out, d, source);
         render_related(out, level, d, source);
         if (footer_) {
             out += '\n';
@@ -289,7 +292,7 @@ private:
         if (!cause_chain_) {
             return;
         }
-        const std::vector<Cause> causes = render::causes_of(d);
+        const std::vector<Cause> causes = rendering::causes_of(d);
         for (const Cause& cause : causes) {
             const Branch indents = branch(style, &cause == &causes.back());
             const std::string text = cause.in_full && level.admits(cause.diagnostic)
@@ -308,6 +311,30 @@ private:
         }
     }
 
+    /** @brief The fixes, each with the lines it changes. */
+    void render_fixes(std::string& out, DiagnosticRef d, const SourceCode* source) const {
+        for (const Fix& fix : d.fixes()) {
+            const std::string_view title = fix.is_certain() ? "  fix: " : "  possible fix: ";
+            out += wrap(fix.message(), styles().help.apply(title), std::string(title.size(), ' '));
+            out += '\n';
+            if (source == nullptr) {
+                continue;
+            }
+            const std::vector<rendering::ChangedLine> lines = rendering::changed_lines(fix, *source);
+            std::size_t number_width = 0;
+            for (const rendering::ChangedLine& line : lines) {
+                number_width = std::max(number_width, std::to_string(line.number).size());
+            }
+            for (const rendering::ChangedLine& line : lines) {
+                const std::string number = std::to_string(line.number);
+                out += "   " + styles().linum.apply(std::string(number_width - number.size(), ' ') + number) + ' ';
+                out += line.added ? styles().help.apply("+") : styles().error.apply("-");
+                out += line.text.empty() ? "" : " ";
+                render_line_text(out, line.text, {});
+            }
+        }
+    }
+
     /** @brief The related diagnostics. */
     void render_related(std::string& out, const Level& level, DiagnosticRef d, const SourceCode* source) const {
         if (options_.related_as_nested_) {
@@ -323,11 +350,12 @@ private:
             const Level inner_level(related, level);
             const SourceCode* inner_source = source_of(related, source);
             out += '\n';
-            out += render::severity_heading(related.severity());
+            out += rendering::severity_heading(related.severity());
             inner.render_header(out, related, true);
             inner.render_causes(out, inner_level, related, inner_source);
             inner.render_snippets(out, related, inner_source);
             inner.render_help(out, related);
+            inner.render_fixes(out, related, inner_source);
             inner.render_related(out, inner_level, related, inner_source);
         });
     }
@@ -359,42 +387,97 @@ private:
 
     // --- source code ----------------------------------------------------------------------------
 
+    /** @brief A part of a source to draw, with the labels in it. */
+    struct Context {
+        const SourceCode* source;
+        const std::vector<LabeledSpan>* labels; ///< All that are in the source, by offset.
+        std::size_t first_color;                ///< The number of labels in the sources before this one.
+        SourceSpan span;
+        std::unique_ptr<SpanContents> contents;
+    };
+
     /** @brief The labels, each with the source code around it; labels that are near share it. */
     void render_snippets(std::string& out, DiagnosticRef d, const SourceCode* source) const {
-        if (source == nullptr) {
+        const std::vector<rendering::SourceLabels> groups = rendering::labels_by_source(d, source);
+        std::vector<Context> contexts;
+        std::size_t colors = 0;
+        for (const rendering::SourceLabels& group : groups) {
+            const std::size_t before = contexts.size();
+            if (!find_contexts(out, contexts, group, colors)) {
+                contexts.erase(contexts.begin() + static_cast<std::ptrdiff_t>(before), contexts.end()); // nothing of a source with an unreadable label, as in miette
+            }
+            colors += group.labels.size();
+        }
+
+        std::vector<FancySpan> painted;
+        const SourceCode* painted_source = nullptr;
+        const auto paint_labels_of = [&](const Context& context) {
+            if (std::exchange(painted_source, context.source) != context.source) {
+                painted = paint(*context.labels, context.first_color);
+            }
+        };
+        if (groups.size() <= 1) {
+            for (const Context& context : contexts) {
+                paint_labels_of(context);
+                const std::vector<Line> lines = rendering::split_lines(*context.contents);
+                const std::size_t number_width = width_of_numbers(lines);
+                render_context(out, context, lines, painted, number_width, characters().ltop);
+                render_end(out, number_width);
+            }
             return;
         }
-        const std::vector<LabeledSpan> labels = render::sorted_labels(d);
+        // Several sources share one frame.
+        std::size_t number_width = 0;
+        for (const Context& context : contexts) {
+            number_width = std::max(number_width, width_of_numbers(rendering::split_lines(*context.contents)));
+        }
+        for (const Context& context : contexts) {
+            paint_labels_of(context);
+            render_context(out, context, rendering::split_lines(*context.contents), painted, number_width,
+                           &context == &contexts.front() ? characters().ltop : characters().lcross);
+        }
+        if (!contexts.empty()) {
+            render_end(out, number_width);
+        }
+    }
+
+    /** @brief Appends the parts of a source to draw; or says which label can't be read, and returns false. */
+    bool find_contexts(std::string& out, std::vector<Context>& contexts, const rendering::SourceLabels& group,
+                       std::size_t first_color) const {
         const std::size_t around = options_.context_lines_;
-        struct Context {
-            SourceSpan span;
-            std::unique_ptr<SpanContents> contents;
-        };
-        std::vector<Context> contexts;
-        for (const LabeledSpan& label : labels) {
-            auto read = source->read_span(label.inner(), around, around);
+        const std::size_t first = contexts.size();
+        for (const LabeledSpan& label : group.labels) {
+            auto read = group.source->read_span(label.inner(), around, around);
             if (read.is_err()) {
                 render_unreadable(out, label, read.error());
-                return;
+                return false;
             }
             std::unique_ptr<SpanContents> contents = *std::move(read);
-            if (!contexts.empty()) {
-                const Context& left = contexts.back();
+            if (contexts.size() > first) {
+                Context& left = contexts.back();
                 if (left.contents->line() + left.contents->line_count() >= contents->line()) {
                     const SourceSpan both = SourceSpan::range(
                         left.span.offset(), std::max(end_of(left.span), end_of(label.inner())));
-                    if (auto read_both = source->read_span(both, around, around); read_both.is_ok()) {
-                        contexts.back() = {both, *std::move(read_both)};
+                    if (auto read_both = group.source->read_span(both, around, around); read_both.is_ok()) {
+                        left.span = both;
+                        left.contents = *std::move(read_both);
                         continue;
                     }
                 }
             }
-            contexts.push_back({label.inner(), std::move(contents)});
+            contexts.push_back({group.source, &group.labels, first_color, label.inner(), std::move(contents)});
         }
-        const std::vector<FancySpan> painted = paint(labels);
-        for (const Context& context : contexts) {
-            render_context(out, *source, context.span, *context.contents, labels, painted);
-        }
+        return true;
+    }
+
+    /** @brief How wide the numbers of some lines are. */
+    static std::size_t width_of_numbers(const std::vector<Line>& lines) {
+        return std::to_string(lines.empty() ? 0 : lines.back().number).size();
+    }
+
+    /** @brief The line below the source code. */
+    void render_end(std::string& out, std::size_t number_width) const {
+        out += std::string(number_width + 2, ' ') + characters().lbot + repeat(characters().hbar, 4) + '\n';
     }
 
     /** @brief Says that a label isn't in the source. */
@@ -404,40 +487,37 @@ private:
         out += " `" + link.apply(label.label().value_or("<none>"));
         out += "` (offset: " + link.apply(std::to_string(label.offset()));
         out += ", length: " + link.apply(std::to_string(label.len()));
-        out += "): " + styles().warning.apply(render::debug_text(error)) + "]\n";
+        out += "): " + styles().warning.apply(rendering::debug_text(error)) + "]\n";
     }
 
-    /** @brief The labels, painted in turn. */
-    [[nodiscard]] std::vector<FancySpan> paint(const std::vector<LabeledSpan>& labels) const {
+    /** @brief The labels, painted in turn, from the color with the number `first_color` on. */
+    [[nodiscard]] std::vector<FancySpan> paint(const std::vector<LabeledSpan>& labels, std::size_t first_color) const {
         const std::vector<Style>& highlights = styles().highlights;
         std::vector<FancySpan> spans;
         spans.reserve(labels.size());
         for (const LabeledSpan& label : labels) {
-            spans.emplace_back(label, highlights.empty() ? Style() : highlights[spans.size() % highlights.size()]);
+            spans.emplace_back(label, highlights.empty() ? Style() : highlights[(first_color + spans.size()) % highlights.size()]);
         }
         return spans;
     }
 
-    /** @brief The lines of one context, and the labels on them. */
-    void render_context(std::string& out, const SourceCode& source, const SourceSpan& context,
-                        const SpanContents& contents, const std::vector<LabeledSpan>& all_labels,
-                        const std::vector<FancySpan>& painted) const {
-        const std::vector<Line> lines = render::split_lines(contents);
-
+    /** @brief The lines of one context, and the labels on them, below a line that begins with `corner`. */
+    void render_context(std::string& out, const Context& context, const std::vector<Line>& lines,
+                        const std::vector<FancySpan>& painted, std::size_t number_width,
+                        const std::string& corner) const {
         // The most labels that are in the gutter at once decide how wide it is.
         std::size_t max_gutter = 0;
-        for (render::LabelsByLine by_line(painted); const Line& line : lines) {
+        for (rendering::LabelsByLine by_line(painted); const Line& line : lines) {
             const auto count = std::ranges::count_if(by_line.on(line), [&](const FancySpan* label) {
                 return !is_within(line, *label) && applies_to_gutter(line, *label);
             });
             max_gutter = std::max(max_gutter, static_cast<std::size_t>(count));
         }
-        const std::size_t number_width = std::to_string(lines.empty() ? 0 : lines.back().number).size();
 
-        render_context_header(out, source, context, contents, all_labels, lines.size(), number_width);
+        render_context_header(out, context, lines.size(), number_width, corner);
         const std::unique_ptr<HighlighterState> highlighter =
-            options_.highlighter_ ? options_.highlighter_->start_highlighter_state(contents) : nullptr;
-        for (render::LabelsByLine by_line(painted); const Line& line : lines) {
+            options_.highlighter_ ? options_.highlighter_->start_highlighter_state(*context.contents) : nullptr;
+        for (rendering::LabelsByLine by_line(painted); const Line& line : lines) {
             const std::vector<const FancySpan*>& labels = by_line.on(line);
             const std::string number = std::to_string(line.number);
             out += ' ';
@@ -466,29 +546,27 @@ private:
                 }
             }
         }
-        out += std::string(number_width + 2, ' ') + characters().lbot + repeat(characters().hbar, 4) + '\n';
     }
 
     /** @brief The line above the source code, with its name and where the primary label is. */
-    void render_context_header(std::string& out, const SourceCode& source, const SourceSpan& context,
-                               const SpanContents& contents, const std::vector<LabeledSpan>& labels,
-                               std::size_t line_count, std::size_t number_width) const {
-        out += std::string(number_width + 2, ' ') + characters().ltop + characters().hbar;
+    void render_context_header(std::string& out, const Context& context, std::size_t line_count, std::size_t number_width,
+                               const std::string& corner) const {
+        out += std::string(number_width + 2, ' ') + corner + characters().hbar;
 
         const LabeledSpan* primary = nullptr;
-        for (const LabeledSpan& label : labels) {
-            if (context.offset() <= label.offset() && end_of(label.inner()) <= end_of(context) &&
+        for (const LabeledSpan& label : *context.labels) {
+            if (context.span.offset() <= label.offset() && end_of(label.inner()) <= end_of(context.span) &&
                 (primary == nullptr || (label.primary() && !primary->primary()))) {
                 primary = &label;
             }
         }
         std::unique_ptr<SpanContents> primary_contents;
         if (primary != nullptr) {
-            if (auto read = source.read_span(primary->inner(), 0, 0); read.is_ok()) {
+            if (auto read = context.source->read_span(primary->inner(), 0, 0); read.is_ok()) {
                 primary_contents = *std::move(read);
             }
         }
-        const SpanContents& at = primary_contents ? *primary_contents : contents;
+        const SpanContents& at = primary_contents ? *primary_contents : *context.contents;
         const std::string position = std::to_string(at.line() + 1) + ':' + std::to_string(at.column() + 1);
         if (const std::optional<std::string_view> name = at.name()) {
             std::string text(*name);
@@ -830,7 +908,7 @@ GraphicalReportHandler GraphicalReportHandler::without_syntax_highlighting() && 
 
 void GraphicalReportHandler::render_report(std::string& out, DiagnosticRef diagnostic) const {
     std::string text;
-    detail::GraphicalRenderer(*this).render_report(text, render::Level(diagnostic), diagnostic, nullptr);
+    detail::GraphicalRenderer(*this).render_report(text, rendering::Level(diagnostic), diagnostic, nullptr);
     out += unicode::to_valid(text);
 }
 

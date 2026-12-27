@@ -5,6 +5,7 @@
 #include <miette/emitter.hpp>
 
 #include <algorithm>
+#include <iterator>
 #include <mutex>
 #include <optional>
 #include <tuple>
@@ -15,6 +16,8 @@
 #include <miette/format.hpp>
 #include <miette/json.hpp>
 
+#include "render/common.hpp"
+#include "render/sarif.hpp"
 #include "unicode/text.hpp"
 
 namespace miette {
@@ -46,6 +49,12 @@ EmitterOpts EmitterOpts::deny_warnings(bool deny) && {
     return std::move(*this);
 }
 
+EmitterOpts EmitterOpts::tool(std::string name, std::string version) && {
+    tool_ = std::move(name);
+    tool_version_ = std::move(version);
+    return std::move(*this);
+}
+
 EmitterOpts EmitterOpts::output(std::function<void(std::string_view)> output) && {
     output_ = std::move(output);
     return std::move(*this);
@@ -71,13 +80,14 @@ struct Place {
 
 /** @brief The place of the primary label, or else of the first one. */
 Place place_of(DiagnosticRef d, const SourceCode* source) {
-    const std::vector<LabeledSpan> labels = d.labels();
-    if (source == nullptr || labels.empty()) {
+    const std::vector<rendering::SourceLabels> sources = rendering::labels_by_source(d, source);
+    if (sources.empty()) {
         return {};
     }
+    const std::vector<LabeledSpan>& labels = sources.front().labels; // by offset, and never empty
     const auto primary = std::ranges::find_if(labels, &LabeledSpan::primary);
-    const LabeledSpan& label = primary != labels.end() ? *primary : *std::ranges::min_element(labels, {}, &LabeledSpan::offset);
-    const auto read = source->read_span(label.inner(), 0, 0);
+    const LabeledSpan& label = primary != labels.end() ? *primary : labels.front();
+    const auto read = sources.front().source->read_span(label.inner(), 0, 0);
     if (read.is_err()) {
         return {};
     }
@@ -140,8 +150,30 @@ std::string identity(DiagnosticRef d) {
     for (const LabeledSpan& label : d.labels()) {
         add(std::to_string(label.offset()) + '+' + std::to_string(label.len()));
         add(label.label().value_or(""));
+        if (const SourceCode* other = rendering::other_source(label, d.source_code())) {
+            add(rendering::name_of(*other, label.inner()).value_or(""));
+        }
     }
     return key;
+}
+
+/** @brief Adds the fixes of a diagnostic to those of its source; and, while `depth` is more than 0, those related to it. */
+void collect_fixes(std::vector<SourceFixes>& all, DiagnosticRef d, const SourceCode* parent_source, int depth) {
+    const SourceCode* source = d.source_code() != nullptr ? d.source_code() : parent_source;
+    if (std::vector<Fix> fixes = d.fixes(); !fixes.empty() && source != nullptr) {
+        const std::string name = rendering::name_of(*source, SourceSpan(0, 0)).value_or("");
+        if (!name.empty()) {
+            auto found = std::ranges::find(all, name, &SourceFixes::source);
+            if (found == all.end()) {
+                found = all.insert(found, {name, {}});
+            }
+            found->fixes.insert(found->fixes.end(), std::make_move_iterator(fixes.begin()),
+                                std::make_move_iterator(fixes.end()));
+        }
+    }
+    if (depth > 0) {
+        d.for_each_related([&](DiagnosticRef related) { collect_fixes(all, related, source, depth - 1); });
+    }
 }
 
 } // namespace
@@ -165,12 +197,14 @@ struct Emitter::State {
     std::size_t errors = 0;
     std::size_t warnings = 0;
     std::unordered_set<std::string> seen{};
-    std::vector<Report> held{}; ///< For `finish`, with the option `sorted`.
+    std::vector<Report> held{}; ///< For `finish`, with the option `sorted` or `Format::Sarif`.
+    std::vector<SourceFixes> fixes{};
 
     std::mutex writing; ///< For the output. Never locked together with the other one.
 
     explicit State(EmitterOpts opts) : options(std::move(opts)) {}
 
+    [[nodiscard]] bool holds_back() const noexcept { return options.sorted_ || options.format_ == Format::Sarif; }
     [[nodiscard]] bool is_full() const noexcept { return options.max_errors_ != 0 && errors >= options.max_errors_; }
 
     void write(const std::string& text) {
@@ -196,12 +230,17 @@ struct Emitter::State {
         case Format::Short:
             append_short(text, report, nullptr, 1);
             break;
+        case Format::Sarif: // one document, which `finish` writes
+            break;
         }
         return unicode::to_valid(text);
     }
 
     /** @brief The summary, which is a diagnostic too for a program that reads JSON. */
     void summarize(const std::string& message, Severity severity) {
+        if (options.format_ == Format::Sarif) {
+            return;
+        }
         std::string text;
         if (options.format_ == Format::Json) {
             JsonReportHandler().render_report(text, MietteDiagnostic(message).with_severity(severity));
@@ -219,6 +258,8 @@ bool Emitter::emit(Report report) {
     // The diagnostic's own code runs without a lock.
     const Severity severity = report.severity();
     std::string key = state_->options.deduplicate_ ? identity(report) : std::string();
+    std::vector<SourceFixes> fixes;
+    collect_fixes(fixes, report, nullptr, 1);
     bool go_on = true;
     {
         const std::lock_guard lock(state_->counting);
@@ -231,7 +272,16 @@ bool Emitter::emit(Report report) {
         state_->errors += severity == Severity::Error ? 1 : 0;
         state_->warnings += severity == Severity::Warning ? 1 : 0;
         go_on = !state_->is_full();
-        if (state_->options.sorted_) {
+        for (SourceFixes& of_source : fixes) {
+            const auto found = std::ranges::find(state_->fixes, of_source.source, &SourceFixes::source);
+            if (found == state_->fixes.end()) {
+                state_->fixes.push_back(std::move(of_source));
+            } else {
+                found->fixes.insert(found->fixes.end(), std::make_move_iterator(of_source.fixes.begin()),
+                                    std::make_move_iterator(of_source.fixes.end()));
+            }
+        }
+        if (state_->holds_back()) {
             state_->held.push_back(std::move(report));
             return go_on;
         }
@@ -271,9 +321,17 @@ Result<> Emitter::finish() {
     for (const Report& report : held) {
         entries.push_back({place_of(report, report.source_code()), &report});
     }
-    std::ranges::stable_sort(entries, {}, [](const Entry& e) { return std::tie(e.place.source, e.place.offset); });
-    for (const Entry& entry : entries) {
-        state_->write(state_->rendered(*entry.report));
+    if (state_->options.sorted_) {
+        std::ranges::stable_sort(entries, {}, [](const Entry& e) { return std::tie(e.place.source, e.place.offset); });
+    }
+    if (state_->options.format_ == Format::Sarif) {
+        std::vector<const Report*> reports;
+        std::ranges::transform(entries, std::back_inserter(reports), &Entry::report);
+        state_->write(rendering::sarif_document(state_->options.tool_, state_->options.tool_version_, reports) + '\n');
+    } else {
+        for (const Entry& entry : entries) {
+            state_->write(state_->rendered(*entry.report));
+        }
     }
 
     if (errors > 0 || (warnings > 0 && state_->options.deny_warnings_)) {
@@ -285,6 +343,11 @@ Result<> Emitter::finish() {
         state_->summarize(counted(warnings, "warning") + " emitted", Severity::Warning);
     }
     return Ok();
+}
+
+std::vector<SourceFixes> Emitter::take_fixes() {
+    const std::lock_guard lock(state_->counting);
+    return std::exchange(state_->fixes, {});
 }
 
 } // namespace miette

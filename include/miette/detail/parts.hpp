@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "../fix.hpp"
 #include "../labeled_span.hpp"
 #include "../source_code.hpp"
 
@@ -80,6 +81,7 @@ MIETTE_DETAIL_PART(url);
 MIETTE_DETAIL_PART(source_code);
 MIETTE_DETAIL_PART(src);
 MIETTE_DETAIL_PART(labels);
+MIETTE_DETAIL_PART(fixes);
 MIETTE_DETAIL_PART(related);
 MIETTE_DETAIL_PART(diagnostic_source);
 MIETTE_DETAIL_PART(source);
@@ -269,6 +271,46 @@ template <class... Vs>
     std::vector<LabeledSpan> labels;
     (append_labels(labels, values), ...);
     return labels;
+}
+
+// --- fixes --------------------------------------------------------------------------------------
+
+/** @brief A range of fixes, a single fix, or an optional one of either. */
+template <class V>
+constexpr bool is_fixes() {
+    using Value = std::remove_cvref_t<V>;
+    if constexpr (std::is_void_v<Value>) {
+        return false;
+    } else if constexpr (std::is_same_v<Value, Fix>) {
+        return true;
+    } else if constexpr (optional_like<Value>) { // before ranges: in C++26, std::optional is one
+        return is_fixes<decltype(*std::declval<const Value&>())>();
+    } else if constexpr (std::ranges::input_range<V>) {
+        return std::is_same_v<std::remove_cvref_t<std::ranges::range_reference_t<V>>, Fix>;
+    } else {
+        return false;
+    }
+}
+
+/** @brief Satisfied by what `fixes()` may return. */
+template <class V>
+concept fix_values = is_fixes<V>();
+
+/** @brief Appends the fixes in `value` to `fixes`. */
+template <fix_values V>
+void append_fixes(std::vector<Fix>& fixes, V&& value) {
+    using Value = std::remove_cvref_t<V>;
+    if constexpr (std::is_same_v<Value, Fix>) {
+        fixes.push_back(std::forward<V>(value));
+    } else if constexpr (optional_like<Value>) {
+        if (value.has_value()) {
+            append_fixes(fixes, *value);
+        }
+    } else {
+        for (auto&& fix : value) {
+            fixes.push_back(std::forward<decltype(fix)>(fix));
+        }
+    }
 }
 
 } // namespace detail

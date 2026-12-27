@@ -245,6 +245,7 @@ std::span<const std::size_t> LineIndex::starts(std::string_view text, std::size_
 // --- SourceCode and TextSource ------------------------------------------------------------------
 
 SourceCode::~SourceCode() = default;
+SourceIdentity SourceCode::identity() const noexcept { return {.text = this}; }
 
 TextSource::TextSource(std::string text) : TextSource(std::make_shared<const std::string>(std::move(text))) {}
 
@@ -267,6 +268,7 @@ TextSource::TextSource(const char* text) noexcept : text_(text != nullptr ? std:
 TextSource::~TextSource() = default;
 
 std::string_view TextSource::text() const noexcept { return text_; }
+SourceIdentity TextSource::identity() const noexcept { return {.text = text_.data(), .size = text_.size()}; }
 
 ReadResult TextSource::read_span(const SourceSpan& span, std::size_t context_lines_before,
                                  std::size_t context_lines_after) const {
@@ -279,6 +281,12 @@ ReadResult TextSource::read_span(const SourceSpan& span, std::size_t context_lin
 const std::string& NamedSource::name() const noexcept { return name_; }
 const SourceCode& NamedSource::inner() const noexcept { return *source_; }
 const std::optional<std::string>& NamedSource::language() const noexcept { return language_; }
+
+SourceIdentity NamedSource::identity() const noexcept {
+    SourceIdentity identity = source_->identity();
+    identity.name = name_;
+    return identity;
+}
 
 NamedSource NamedSource::with_language(std::string language) && {
     language_ = std::move(language);

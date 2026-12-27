@@ -169,7 +169,7 @@ miette::Result<> check_all(miette::EmitterOpts options) {
 ```
 
 `emit` takes a report or any diagnostic, and can be called by several threads. The formats are `Human`, which is what reports look
-like; `Json`, one object per line; and `Short`, which editors find errors in:
+like; `Json`, one object per line; `Sarif`, for [other tools](#sarif); and `Short`, which editors find errors in:
 
 ```text
 a.toml:1:3: error[lint::equals]: `=` twice
@@ -184,10 +184,44 @@ error: aborting due to 1 previous error; 1 warning emitted
 | `deduplicate(bool)` | on: a diagnostic that says the same about the same place is printed once |
 | `sorted(bool)` | off; when on, `finish` prints everything, by source name and offset |
 | `deny_warnings(bool)` | off; when on, `finish` also fails when there were only warnings |
+| `tool(name, version)` | the name and the version of the program in SARIF: `miette`, and none |
 | `output(function)` | standard error |
 
 `finish` fails with an `EmittedErrors`. When `main` returns it, `RESULT_MAIN` exits with 1 and doesn't print the summary again.
 Rust's miette has no emitter.
+
+### SARIF
+
+[SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) 2.1.0 is the JSON format in which analysis tools report to
+others. GitHub code scanning shows it on pull requests, and editors have viewers for it.
+
+```cpp
+const auto sarif =
+    check_all(miette::EmitterOpts().format(miette::Format::Sarif).tool("mylint", "1.2.0").output(print));
+```
+
+It is one document, which `finish` writes. The primary label, or else the first, is the place of a result; the other labels and the
+related diagnostics are its related places; and fixes are included unless they are `maybe_incorrect()`.
+
+The name of the source has to be **a path from the root of the repository**, such as `src/main.cpp`, for GitHub to find the file. A
+diagnostic without a named source has no place, and GitHub doesn't show those.
+
+### Fixing the files
+
+`take_fixes` returns the [suggested fixes](defining-diagnostics.md#suggested-fixes) of what was emitted, for each file. An option
+`--fix` applies them:
+
+```cpp
+// With --fix. A real program reads each file, and writes it.
+for (const miette::SourceFixes& file : emitter.take_fixes()) {
+    const miette::FixedText fixed = miette::apply_compatible_fixes(text, file.fixes);
+    std::cout << "fixed " << fixed.applied << " problems in " << file.source << ":\n\n" << fixed.text;
+}
+```
+
+Of two fixes that change the same place, the first is applied and the other is in `fixed.skipped`; checking the new text again finds
+what is left. `apply_fixes` applies all of them or none, and returns a `FixError` when they overlap. Both leave out what is
+`maybe_incorrect()`, unless they are given `FixLevel::All`. `examples/fixes.cpp` has the whole program.
 
 ## A handler of your own
 

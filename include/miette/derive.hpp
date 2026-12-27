@@ -63,6 +63,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "fix.hpp"
 #include "labeled_span.hpp"
 #include "source_code.hpp"
 
@@ -357,6 +358,7 @@ struct Annotated {
     static constexpr bool exit_code = options<T>.exit_code != 1;
     static constexpr bool source_code = has_member<T, SourceCodeTag>();
     static constexpr bool labels = !members_with<annotations::label>(^^T).empty();
+    static constexpr bool fixes = false; // only by name
     static constexpr bool related = has_member<T, RelatedTag>();
     static constexpr bool diagnostic_source = has_member<T, DiagnosticSourceTag>();
     static constexpr bool source = has_member<T, SourceTag>();
@@ -480,6 +482,7 @@ public:
     MIETTE_DETAIL_BY_NAME(exit_code)
     MIETTE_DETAIL_BY_NAME(source_code)
     MIETTE_DETAIL_BY_NAME(labels)
+    MIETTE_DETAIL_BY_NAME(fixes)
     MIETTE_DETAIL_BY_NAME(related)
     MIETTE_DETAIL_BY_NAME(diagnostic_source)
     MIETTE_DETAIL_BY_NAME(source)
@@ -502,6 +505,7 @@ public:
     static std::optional<std::string> url(const T& d) { return inner(d).url(); }
     static const SourceCode* source_code(const T& d) { return inner(d).source_code(); }
     static std::vector<LabeledSpan> labels(const T& d) { return inner(d).labels(); }
+    static std::vector<Fix> fixes(const T& d) { return inner(d).fixes(); }
     template <class F>
     static void for_each_related(const T& d, F&& f) {
         inner(d).for_each_related(f);
@@ -518,7 +522,7 @@ template <class T>
 consteval bool is_only_message() {
     if constexpr (is_annotated<T>()) {
         return Annotated<T>::message && !has_code<T>() && !has_help<T>() && !has_url<T>() && !has_severity<T>() &&
-               !has_source_code<T>() && !has_labels<T>() && !has_related<T>() && !has_diagnostic_source<T>() &&
+               !has_source_code<T>() && !has_labels<T>() && !has_fixes<T>() && !has_related<T>() && !has_diagnostic_source<T>() &&
                !has_source<T>() && !has_exit_code<T>();
     } else {
         return false;

@@ -20,9 +20,9 @@
 namespace miette {
 namespace {
 
-using render::end_of;
-using render::Level;
-using render::Line;
+using rendering::end_of;
+using rendering::Level;
+using rendering::Line;
 
 /**
  * @brief The column of an offset in a line, from 1.
@@ -86,8 +86,8 @@ void render_context(std::string& out, const SpanContents& contents, const std::v
     }
     out += " starting at line " + std::to_string(contents.line() + 1) + ", column " +
            std::to_string(contents.column() + 1) + "\n\n";
-    render::LabelsByLine by_line(labels);
-    for (const Line& line : render::split_lines(contents)) {
+    rendering::LabelsByLine by_line(labels);
+    for (const Line& line : rendering::split_lines(contents)) {
         out += "snippet line " + std::to_string(line.number) + ": ";
         out += line.text;
         out += '\n';
@@ -97,19 +97,15 @@ void render_context(std::string& out, const SpanContents& contents, const std::v
     }
 }
 
-/** @brief Describes the source code around the labels; labels that are near share it. */
-void render_snippets(std::string& out, DiagnosticRef d, const SourceCode* source, std::size_t around) {
-    if (source == nullptr) {
-        return;
-    }
-    const std::vector<LabeledSpan> labels = render::sorted_labels(d);
+/** @brief Describes the parts of one source around its labels; labels that are near share one. */
+void render_source(std::string& out, const SourceCode& source, const std::vector<LabeledSpan>& labels, std::size_t around) {
     struct Context {
         SourceSpan span;
         std::size_t last_line; ///< Of the first label in it, as in miette.
     };
     std::vector<Context> contexts;
     for (const LabeledSpan& label : labels) {
-        const auto read = source->read_span(label.inner(), around, around);
+        const auto read = source.read_span(label.inner(), around, around);
         if (read.is_err()) {
             out += "Failed to read contents for label `" + label.label().value_or("<none>") +
                    "` (offset: " + std::to_string(label.offset()) + ", length: " + std::to_string(label.len()) +
@@ -120,7 +116,7 @@ void render_snippets(std::string& out, DiagnosticRef d, const SourceCode* source
         if (!contexts.empty() && contexts.back().last_line >= contents.line()) {
             SourceSpan& left = contexts.back().span;
             const SourceSpan both = SourceSpan::range(left.offset(), std::max(end_of(left), end_of(label.inner())));
-            if (source->read_span(both, around, around).is_ok()) {
+            if (source.read_span(both, around, around).is_ok()) {
                 left = both;
                 continue;
             }
@@ -128,30 +124,44 @@ void render_snippets(std::string& out, DiagnosticRef d, const SourceCode* source
         contexts.push_back({label.inner(), contents.line() + contents.line_count()});
     }
     for (const Context& context : contexts) {
-        if (const auto read = source->read_span(context.span, around, around); read.is_ok()) {
+        if (const auto read = source.read_span(context.span, around, around); read.is_ok()) {
             render_context(out, **read, labels);
         }
+    }
+}
+
+/** @brief Describes the source code around the labels, one source after the other. */
+void render_snippets(std::string& out, DiagnosticRef d, const SourceCode* source, std::size_t around) {
+    for (const rendering::SourceLabels& group : rendering::labels_by_source(d, source)) {
+        render_source(out, *group.source, group.labels, around);
     }
 }
 
 /** @brief The message and the severity. */
 void render_header(std::string& out, DiagnosticRef d) {
     out += d.message() + "\n    Diagnostic severity: ";
-    out += render::severity_name(d.severity());
+    out += rendering::severity_name(d.severity());
     out += '\n';
 }
 
 /** @brief The messages of the causes. */
 void render_causes(std::string& out, DiagnosticRef d) {
-    for (const render::Cause& cause : render::causes_of(d)) {
+    for (const rendering::Cause& cause : rendering::causes_of(d)) {
         out += "    Caused by: " + cause.diagnostic.message() + '\n';
     }
 }
 
-/** @brief The help, the code and the URL. */
-void render_footer(std::string& out, DiagnosticRef d) {
+/** @brief The help, the fixes with the lines they change, the code and the URL. */
+void render_footer(std::string& out, DiagnosticRef d, const SourceCode* source) {
     if (const std::optional<std::string> help = d.help()) {
         out += "diagnostic help: " + *help + '\n';
+    }
+    for (const Fix& fix : d.fixes()) {
+        out += (fix.is_certain() ? "suggested fix: " : "possible fix: ") + fix.message() + '\n';
+        for (const rendering::ChangedLine& line :
+             source != nullptr ? rendering::changed_lines(fix, *source) : std::vector<rendering::ChangedLine>()) {
+            out += (line.added ? "    add line " : "    remove line ") + std::to_string(line.number) + ": " + line.text + '\n';
+        }
     }
     if (const std::optional<std::string> code = d.code()) {
         out += "diagnostic code: " + *code + '\n';
@@ -174,12 +184,12 @@ void render_related(std::string& out, const Level& level, DiagnosticRef d, const
         }
         const SourceCode* own = related.source_code();
         const SourceCode* inner_source = own != nullptr ? own : source;
-        out += render::severity_heading(related.severity());
+        out += rendering::severity_heading(related.severity());
         render_header(out, related);
         out += '\n';
         render_causes(out, related);
         render_snippets(out, related, inner_source, around);
-        render_footer(out, related);
+        render_footer(out, related, inner_source);
         render_related(out, Level(related, level), related, inner_source, around);
     });
 }
@@ -218,7 +228,7 @@ void NarratableReportHandler::render_report(std::string& out, DiagnosticRef diag
     }
     const SourceCode* source = diagnostic.source_code();
     render_snippets(text, diagnostic, source, context_lines_);
-    render_footer(text, diagnostic);
+    render_footer(text, diagnostic, source);
     render_related(text, Level(diagnostic), diagnostic, source, context_lines_);
     if (footer_.has_value()) {
         text += *footer_ + '\n';

@@ -1,5 +1,10 @@
 # miette
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img alt="miette: C++20 diagnostics that show you where" src="docs/assets/banner-light.svg" width="640">
+</picture>
+
 Diagnostic library for C++20 in the spirit of Rust's [miette](https://docs.rs/miette): errors that
 carry a message, a code, a severity, help, a URL, the source code they are about and labelled spans
 in it.
@@ -53,7 +58,12 @@ cx::manifest::bad_version
 - **Colors for source code,** on request: C, C++, Rust, Python, shell scripts, TOML, YAML and JSON, or a highlighter of your
   own. Example: `highlighting`.
 - **Many diagnostics in one run.** `Emitter` counts, sorts and deduplicates the errors and warnings of a compiler or linter, and
-  writes them as reports, as lines for editors or as JSON. Example: `emitter`.
+  writes them as reports, as lines for editors, as JSON, or as SARIF for GitHub code scanning. Example: `emitter`.
+- **Suggested fixes.** A diagnostic can carry the change that solves the problem. It is shown as a difference, and `apply_fixes` makes
+  it, for an option `--fix`. Example: `fixes`.
+- **Labels in several files,** drawn in one report: "called here", "declared there". Example: `several_files`.
+- **Tests of your errors.** Matchers for GoogleMock, and snapshots, in `<miette/testing.hpp>`: see `docs/testing.md`. Example:
+  `testing`.
 - **Printed by itself.** An error that `main` returns, a failed `unwrap()` and an uncaught exception are printed as reports.
   Examples: `main`, `panic`.
 - **Diagnostics built on the spot.** `MIETTE_DIAGNOSTIC(code = "...", "bad {}", x)` with a format string
@@ -78,6 +88,9 @@ cx::manifest::bad_version
 [dependencies]
 miette = { path = "../miette" }
 ```
+
+That is for [cx](https://github.com/AKJ7/cortex). With CMake, it is `find_package(miette)` or `FetchContent`, and the target
+`miette::miette`; there are also a Conan recipe and a vcpkg port. See `docs/build-systems.md`.
 
 - Include `<miette/miette.hpp>`, which has everything.
 - **Define a diagnostic** as above. Use `MIETTE_CHECK_DIAGNOSTIC(T)` after the type: it reports parts with a
@@ -153,6 +166,9 @@ Run one with `cx run --example <name>`:
 | `rendering` | printing, the handlers and their options, and the hook |
 | `highlighting` | syntax highlighting, and a highlighter of your own |
 | `emitter` | many errors and warnings in one run, and their formats |
+| `fixes` | suggested fixes, and applying them |
+| `several_files` | labels in several files |
+| `testing` | matchers for the errors of your program |
 | `main` | returning an error from `main`, and its exit status |
 | `panic` | `set_panic_hook`: a failed `unwrap()`, and an uncaught exception |
 | `source_code` | who owns the text, lines and columns, your own `SourceCode` |
@@ -203,9 +219,16 @@ $ scripts/check-docs.sh
 $ scripts/check-debuggers.sh
 $ scripts/check-module.sh
 $ scripts/check-consumer.sh
+$ scripts/check-cmake.sh --tests
+$ scripts/check-upstream.sh
+$ scripts/check-sarif.sh
+$ scripts/check-semver.sh
 $ scripts/check-publish.sh
 $ cx doc --open
 ```
+
+`scripts/check-upstream.sh` runs Rust's miette, and needs Cargo; `scripts/check-sarif.sh` needs Python with `jsonschema`. Neither is
+needed for anything else.
 
 The tests of `<miette/derive.hpp>` need GCC 16: `CXX=g++-16 cx test --profile cxx26`. Other compilers skip them.
 
@@ -218,7 +241,7 @@ the output counts as part of the API:
   the changelog. That includes following a newer miette.
 - A patch release changes the output only where it differed from miette's by mistake.
 
-`scripts/release.sh` runs every check, and with `--publish` it publishes the package and tags it.
+`scripts/check-semver.sh` compares the API and the expected output with the last release. `scripts/release.sh` runs every check, and with `--publish` it publishes the package and tags it.
 
 ## License
 

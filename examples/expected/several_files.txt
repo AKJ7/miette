@@ -1,0 +1,12 @@
+  × `connect` takes 2 arguments, but 1 was given
+   ╭─[b.cpp:2:5]
+ 1 │ int main() {
+ 2 │     connect(host);
+   ·     ───┬───
+   ·        ╰── 1 argument
+ 3 │ }
+   ├─[a.hpp:1:6]
+ 1 │ void connect(std::string host, int port);
+   ·      ───┬───
+   ·         ╰── declared here
+   ╰────

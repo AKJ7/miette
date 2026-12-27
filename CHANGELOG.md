@@ -42,6 +42,14 @@
   and off. It is off by default.
 - `<miette/emitter.hpp>`: `Emitter`, for programs that print many diagnostics. It counts them, stops after `max_errors`, leaves out
   duplicates, sorts, and writes reports, lines for editors or JSON.
+- `Format::Sarif`, which writes SARIF 2.1.0 for GitHub code scanning and other viewers, and `EmitterOpts::tool`.
+- Suggested fixes: `Fix`, the optional part `fixes()`, and `MietteDiagnostic::with_fix`. They are shown after the help, and are in the
+  JSON. `apply_fixes` and `apply_compatible_fixes` change the text, and `Emitter::take_fixes` collects them for an option `--fix`.
+- `LabeledSpan::in(source)` puts a label in another source code than the diagnostic's; reports show each file. `SourceCode::identity`
+  says which sources are the same.
+- `<miette/testing.hpp>`, for GoogleTest: the matchers `HasMessage`, `HasCode`, `HasSeverity`, `HasHelp`, `HasUrl`, `HasLabel`,
+  `HasLabelOn`, `HasCause` and `HasRelated`, `miette::testing::render`, and `MIETTE_EXPECT_SNAPSHOT`.
+- CMake, as an installed package or a subproject, static or shared; a Conan recipe; and a vcpkg port.
 - `<miette/backtrace.hpp>`: backtraces after reports, with C++23 and `MIETTE_BACKTRACE=1`; `backtrace(report)`,
   `set_backtrace_style` and `ReportHandler::set_backtrace`.
 - `<miette/derive.hpp>`: diagnostics from annotations, like Rust's `#[derive(Diagnostic)]`, on compilers with the reflection of
@@ -61,5 +69,7 @@
 - The code of a `std::error_code` is `<category>::<value>`, such as `generic::2`; it had a single colon.
 
 ### Fixed
+
+- `DiagnosticRef::downcast_ref` and `Report::downcast` find a type that a shared library and a program both know, also on Windows.
 
 - `related()` can return an optional range in C++26 too, where `std::optional` is itself a range.

@@ -23,13 +23,14 @@ ways to define one, and when to use which. All of the code is in `examples/defin
 | `url` | text | none |
 | `source_code` or `src` | a pointer or a reference to a `SourceCode` the diagnostic keeps, or a member that is one | none |
 | `labels()` | a range of `LabeledSpan` | none |
+| `fixes()` | a range of `Fix`: [suggested fixes](#suggested-fixes) | none |
 | `related()` | a range of diagnostics, pointers to them, or reports | none |
 | `diagnostic_source()` | a pointer or a reference to the cause, to be shown in full | none |
 | `source()` | the same, to be shown as a message only | `diagnostic_source()` |
 | `exit_code` | an `int`: the [exit status](ending.md#the-exit-status) of a program that ends with it | none, which means 1 |
 
 A text is a string, or anything `std::format` takes, or a `std::optional` of one. The functions must be `const`.
-`message`, `labels`, `related` and the causes must be functions; the others can also be data members, `exit_code` only a
+`message`, `labels`, `fixes`, `related` and the causes must be functions; the others can also be data members, `exit_code` only a
 `static` one.
 
 ## Parts as members
@@ -124,6 +125,75 @@ const auto offset = miette::SourceOffset::from_location(text, 2, 13);
 
 A string literal is borrowed too. Copies of a source share its text, so many diagnostics can have the same
 one. For text that isn't in memory, derive from `miette::SourceCode`: `examples/source_code.cpp` does.
+
+## Labels in several files
+
+A label is in the diagnostic's source code. `in` puts it in another one, such as the file where something is declared:
+
+```cpp
+const miette::SourceSpan call(17, 7);
+const miette::SourceSpan declaration(5, 7);
+example::print(MIETTE_DIAGNOSTIC("`connect` takes 2 arguments, but 1 was given")
+                   .with_source_code(program)
+                   .with_label(miette::LabeledSpan::at(call, "1 argument"))
+                   .and_label(miette::LabeledSpan::at(declaration, "declared here").in(header)));
+```
+
+```text
+  × `connect` takes 2 arguments, but 1 was given
+   ╭─[b.cpp:2:5]
+ 1 │ int main() {
+ 2 │     connect(host);
+   ·     ───┬───
+   ·        ╰── 1 argument
+ 3 │ }
+   ├─[a.hpp:1:6]
+ 1 │ void connect(std::string host, int port);
+   ·      ───┬───
+   ·         ╰── declared here
+   ╰────
+```
+
+The file of the primary label comes first, then the others in the order of their first labels. Two labels are in the same file when
+their sources share the text, as copies of a `NamedSource` do, not when the names are equal. Rust's miette has nothing like it.
+
+## Suggested fixes
+
+When the solution is known, say it in a way that a program can apply. Rust's miette only has `help`, a text for people.
+
+```cpp
+std::string message() const { return "unknown field `" + field + "`"; }
+std::vector<miette::Fix> fixes() const {
+    return {miette::Fix("use `" + similar + "`").replace(span, similar)};
+}
+```
+
+```text
+  × unknown field `standrad`
+   ╭─[cx.toml:2:1]
+ 1 │ name = "demo"
+ 2 │ standrad = 20
+   · ────┬───
+   ·     ╰── unknown field
+ 3 │ version = 1.0
+   ╰────
+  fix: use `standard`
+   2 - standrad = 20
+   2 + standard = 20
+```
+
+A `Fix` has one or more edits, made with `replace`, `insert` and `remove`, which belong together. They are in the diagnostic's own
+source code. A `MietteDiagnostic` has `with_fix` and `and_fix`:
+
+```cpp
+emitter.emit(MIETTE_DIAGNOSTIC("the version must be a string")
+                 .with_source_code(source)
+                 .with_label(miette::LabeledSpan::at({version, 3}, "this is a number"))
+                 .with_fix(miette::Fix("quote it").insert(version, "\"").insert(version + 3, "\"")));
+```
+
+`maybe_incorrect()` marks a guess, which a person has to look at. It is shown as `possible fix:` and not applied by default.
+[Many diagnostics](rendering.md#fixing-the-files) shows how to apply them.
 
 ## Several problems, and causes
 

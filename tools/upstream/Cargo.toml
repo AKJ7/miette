@@ -1,0 +1,13 @@
+# Writes the expected output in tests/cases/ with Rust's miette: see scripts/check-upstream.sh. Nothing else needs it, or Cargo.
+[package]
+name = "upstream-cases"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# The version whose output this library has. Cargo.lock pins what it depends on, which decides about widths and line breaks.
+miette = { version = "=7.6.0", features = ["fancy-no-backtrace"] }
+textwrap = { version = "0.16", default-features = false }
+
+[workspace]

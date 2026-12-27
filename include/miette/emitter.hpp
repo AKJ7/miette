@@ -21,10 +21,12 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <miette/export.hpp>
 
 #include "detail/config.hpp"
+#include "fix.hpp"
 #include "report.hpp"
 
 namespace miette {
@@ -34,6 +36,11 @@ enum class Format {
     Human, ///< Each report as its handler writes it, with an empty line after it.
     Json,  ///< One JSON object per line, for programs: that of `JsonReportHandler`.
     Short, ///< `file:line:column: error[code]: message`, for editors. An advice is a `note`, as other tools call it.
+    /**
+     * One SARIF 2.1.0 document, for GitHub code scanning and other viewers. `finish` writes it, also when there were no
+     * diagnostics, and nothing else is written. The names of the sources should be paths from the root of the repository.
+     */
+    Sarif,
 };
 
 /** @brief The options of an `Emitter`. */
@@ -53,6 +60,14 @@ public:
     /** @brief Whether `finish` fails when there were only warnings: `-Werror`. They still look like warnings. */
     [[nodiscard]] EmitterOpts deny_warnings(bool deny) &&;
     /**
+     * @brief The program, which `Format::Sarif` names.
+     *
+     * @param name its name; `miette` by default.
+     * @param version its version, or an empty text for none.
+     * @return the changed options.
+     */
+    [[nodiscard]] EmitterOpts tool(std::string name, std::string version = std::string()) &&;
+    /**
      * @brief Where to write; to standard error by default.
      *
      * @param output is given one or more whole diagnostics at a time, and is never called by two threads at once. It must
@@ -69,6 +84,8 @@ private:
     bool deduplicate_ = true;
     bool sorted_ = false;
     bool deny_warnings_ = false;
+    std::string tool_ = "miette";
+    std::string tool_version_;
     std::function<void(std::string_view)> output_;
 };
 
@@ -95,6 +112,12 @@ public:
 private:
     std::size_t errors_;
     std::size_t warnings_;
+};
+
+/** @brief The fixes for one source: what `Emitter::take_fixes` returns. */
+struct SourceFixes {
+    std::string source;     ///< The name of the source, usually a path.
+    std::vector<Fix> fixes; ///< For `apply_compatible_fixes`.
 };
 
 /**
@@ -130,6 +153,21 @@ public:
      * @return an `EmittedErrors` when there was an error, or a warning with `deny_warnings`.
      */
     Result<> finish();
+
+    /**
+     * @brief The fixes of the diagnostics that were emitted, for an option `--fix`. The emitter then forgets them; `finish`
+     * doesn't.
+     *
+     * @code
+     * for (const miette::SourceFixes& file : emitter.take_fixes()) {
+     *     write_file(file.source, miette::apply_compatible_fixes(read_file(file.source), file.fixes).text);
+     * }
+     * @endcode
+     *
+     * @return the fixes of each source, in the order they were emitted. Fixes for sources without a name are left out, since
+     * nothing says where they belong.
+     */
+    [[nodiscard]] std::vector<SourceFixes> take_fixes();
 
 private:
     struct State;

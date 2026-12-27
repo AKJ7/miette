@@ -29,6 +29,7 @@
 #include "debug.hpp"
 #include "diagnostic.hpp"
 #include "error.hpp"
+#include "fix.hpp"
 #include "format.hpp"
 #include "graphical.hpp"
 #include "handler.hpp"

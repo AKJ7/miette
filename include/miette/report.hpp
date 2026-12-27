@@ -45,6 +45,7 @@
 
 #include "detail/config.hpp"
 #include "diagnostic.hpp"
+#include "fix.hpp"
 #include "labeled_span.hpp"
 #include "macros.hpp"
 #include "miette_diagnostic.hpp"
@@ -71,7 +72,7 @@ public:
 
     /** @brief The diagnostic. */
     [[nodiscard]] virtual DiagnosticRef diagnostic() const noexcept = 0;
-    /** @brief The original whose `type_tag` is at `tag`, in this node or the ones it wraps; or null. */
+    /** @brief The original whose `TypeTag` is `tag`, in this node or the ones it wraps; or null. */
     [[nodiscard]] virtual void* find(const void* tag) noexcept = 0;
     /** @brief Where the report was made. */
     [[nodiscard]] std::source_location location() const noexcept { return location_; }
@@ -101,7 +102,7 @@ public:
 
     [[nodiscard]] DiagnosticRef diagnostic() const noexcept override { return diagnostic_; }
     [[nodiscard]] void* find(const void* tag) noexcept override {
-        return tag == &type_tag<D> ? static_cast<void*>(std::addressof(diagnostic_)) : nullptr;
+        return tag == TypeTag<D>::get() ? static_cast<void*>(std::addressof(diagnostic_)) : nullptr;
     }
 
 private:
@@ -121,7 +122,7 @@ public:
 
     [[nodiscard]] DiagnosticRef diagnostic() const noexcept override { return description_; }
     [[nodiscard]] void* find(const void* tag) noexcept override {
-        return tag == &type_tag<E> ? static_cast<void*>(std::addressof(original_)) : nullptr;
+        return tag == TypeTag<E>::get() ? static_cast<void*>(std::addressof(original_)) : nullptr;
     }
 
 private:
@@ -164,7 +165,7 @@ public:
 
     [[nodiscard]] DiagnosticRef diagnostic() const noexcept override { return messages_.front(); }
     [[nodiscard]] void* find(const void* tag) noexcept override {
-        return tag == &type_tag<result::BasicError<Kind>> ? static_cast<void*>(std::addressof(error_)) : nullptr;
+        return tag == TypeTag<result::BasicError<Kind>>::get() ? static_cast<void*>(std::addressof(error_)) : nullptr;
     }
 
 private:
@@ -172,10 +173,13 @@ private:
     std::vector<ErrorMessage> messages_;
 };
 
-/** @brief Whether a `Report` can be made from a `T` and keep it as it is. */
+/**
+ * @brief Whether a `Report` can be made from a `T` and keep it as it is. That it is a diagnostic comes before whether it can be
+ * moved, which for a `testing::Matcher<const Report&>` depends on this concept.
+ */
 template <class T>
 concept reportable = !std::same_as<T, Report> && !std::same_as<T, DiagnosticRef> && !result::detail::is_basic_error_v<T> &&
-                     std::is_object_v<T> && std::is_move_constructible_v<T> && ::miette::diagnostic<T>;
+                     std::is_object_v<T> && ::miette::diagnostic<T> && std::is_move_constructible_v<T>;
 
 /** @brief A format string, checked at compile time, and where it is. */
 template <class... Args>
@@ -367,6 +371,8 @@ public:
     [[nodiscard]] const SourceCode* source_code() const MIETTE_LIFETIMEBOUND;
     /** @brief The labels. */
     [[nodiscard]] std::vector<LabeledSpan> labels() const;
+    /** @brief The changes to the source code that solve the problem. */
+    [[nodiscard]] std::vector<Fix> fixes() const;
     /** @brief Calls `f` with each related diagnostic: see `DiagnosticRef::for_each_related`. */
     template <std::invocable<DiagnosticRef> F>
     void for_each_related(F&& f) const {
@@ -402,12 +408,12 @@ public:
     /** @brief The `E` the report was made from, or null. */
     template <class E>
     [[nodiscard]] const E* downcast_ref() const noexcept MIETTE_LIFETIMEBOUND {
-        return static_cast<const E*>(find(&detail::type_tag<E>));
+        return static_cast<const E*>(find(detail::TypeTag<E>::get()));
     }
     /** @brief The `E` the report was made from, to change it, or null. */
     template <class E>
     [[nodiscard]] E* downcast_mut() noexcept MIETTE_LIFETIMEBOUND {
-        return static_cast<E*>(find(&detail::type_tag<E>));
+        return static_cast<E*>(find(detail::TypeTag<E>::get()));
     }
     /**
      * @brief Takes the `E` the report was made from out of it.

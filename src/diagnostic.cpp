@@ -17,6 +17,7 @@ std::optional<std::string> DiagnosticBase::help() const { return std::nullopt; }
 std::optional<std::string> DiagnosticBase::url() const { return std::nullopt; }
 const SourceCode* DiagnosticBase::source_code() const { return nullptr; }
 std::vector<LabeledSpan> DiagnosticBase::labels() const { return {}; }
+std::vector<Fix> DiagnosticBase::fixes() const { return {}; }
 std::vector<DiagnosticRef> DiagnosticBase::related() const { return {}; }
 std::optional<DiagnosticRef> DiagnosticBase::diagnostic_source() const { return std::nullopt; }
 
@@ -25,4 +26,11 @@ std::optional<DiagnosticRef> DiagnosticBase::source() const { return diagnostic_
 
 std::optional<int> DiagnosticBase::exit_code() const { return std::nullopt; }
 
+namespace detail {
+
+const void* TypeTag<MietteDiagnostic>::get() noexcept { return &type_tag<MietteDiagnostic>; }
+const void* TypeTag<EmittedErrors>::get() noexcept { return &type_tag<EmittedErrors>; }
+const void* TypeTag<std::exception_ptr>::get() noexcept { return &type_tag<std::exception_ptr>; }
+
+} // namespace detail
 } // namespace miette

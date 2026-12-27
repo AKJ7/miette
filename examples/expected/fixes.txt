@@ -1,0 +1,21 @@
+  × unknown field `standrad`
+   ╭─[cx.toml:2:1]
+ 1 │ name = "demo"
+ 2 │ standrad = 20
+   · ────┬───
+   ·     ╰── unknown field
+ 3 │ version = 1.0
+   ╰────
+  fix: use `standard`
+   2 - standrad = 20
+   2 + standard = 20
+
+cx.toml:2:1: error: unknown field `standrad`
+cx.toml:3:11: error: the version must be a string
+cx.toml:1:9: warning: the name is that of an example
+fixed 2 problems in cx.toml:
+
+name = "demo"
+standard = 20
+version = "1.0"
+error: aborting due to 2 previous errors; 1 warning emitted
