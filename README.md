@@ -86,7 +86,7 @@ cx::manifest::bad_version
 
 ```toml
 [dependencies]
-miette = { path = "../miette" }
+miette = { git = "https://github.com/AKJ7/miette", tag = "v1.0.0" }
 ```
 
 That is for [cx](https://github.com/AKJ7/cortex). With CMake, it is `find_package(miette)` or `FetchContent`, and the target

@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "miette",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Rust's miette for C++20: diagnostics with source snippets, labels, help and codes, rendered like a compiler",
   "homepage": "https://github.com/AKJ7/miette",
   "license": "MIT AND Apache-2.0",

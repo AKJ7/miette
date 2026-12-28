@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-28
 
 ### Added
 
@@ -59,17 +59,11 @@
 - Views for debuggers in `tools/`: GDB, LLDB and Visual Studio show reports, diagnostics, labels and spans.
 - Guides in `docs/`: defining diagnostics, returning reports, printing them, how a program ends, and a reference for
   people who know Rust's miette. Examples, run with `cx run --example <name>`.
-
-### Changed
-
 - The message of `unwrap()` and `expect()` on a `miette::Result` has the whole report, as in Rust, and not only its message.
   So does the text of a `miette::Result` that `result` prints.
 - Reports with many labels in long source code are printed much faster: 1,000 labels in 100,000 lines take a tenth of a
   second, not five. A `TextSource` of borrowed text now remembers where its lines are, so the text mustn't change.
 - The code of a `std::error_code` is `<category>::<value>`, such as `generic::2`; it had a single colon.
-
-### Fixed
-
 - `DiagnosticRef::downcast_ref` and `Report::downcast` find a type that a shared library and a program both know, also on Windows.
 - It compiles with Visual Studio without warnings, and no longer crashes that compiler.
 - With Visual Studio, keeping the exception of `unwrap_or_throw()` on a `miette::Result`, as `std::current_exception()` and

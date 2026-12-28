@@ -1,6 +1,6 @@
 [package]
 name = "miette"
-version = "0.1.0"
+version = "1.0.0"
 description = "Rust's miette for C++20: diagnostics with source snippets, labels, help and codes, rendered like a compiler"
 license = "MIT"
 authors = [{ name = "AKJ7" }]

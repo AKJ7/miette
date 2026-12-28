@@ -163,7 +163,7 @@ endfunction()
 _miette_add_library(miette)
 add_library(miette::miette ALIAS miette)
 generate_export_header(miette BASE_NAME MIETTE EXPORT_FILE_NAME "${_miette_generated}/miette/export.hpp")
-# No binary compatibility before 1.0: a program needs the version it was built with.
+# No binary compatibility between releases: a program needs the version it was built with.
 set_target_properties(miette PROPERTIES VERSION "${PROJECT_VERSION}" SOVERSION "${PROJECT_VERSION}")
 
 # --- Installation: headers, the library, the CMake package, the module interface unit and the debugger support
@@ -181,8 +181,7 @@ if(MIETTE_INSTALL)
   configure_package_config_file(cmake/miette-config.cmake.in "${PROJECT_BINARY_DIR}/miette-config.cmake"
     INSTALL_DESTINATION "${MIETTE_CMAKE_DIR}"
     PATH_VARS MIETTE_DATA_DIR)
-  # Before 1.0, a minor release can change anything.
-  write_basic_package_version_file("${PROJECT_BINARY_DIR}/miette-config-version.cmake" COMPATIBILITY SameMinorVersion)
+  write_basic_package_version_file("${PROJECT_BINARY_DIR}/miette-config-version.cmake" COMPATIBILITY SameMajorVersion)
   install(FILES "${PROJECT_BINARY_DIR}/miette-config.cmake" "${PROJECT_BINARY_DIR}/miette-config-version.cmake"
     DESTINATION "${MIETTE_CMAKE_DIR}")
 
