@@ -22,7 +22,7 @@ struct BadVersion {
 
     std::string message() const { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 // A handler of your own: one line per diagnostic, as editors like it.
 class OneLine final : public miette::ReportHandler {

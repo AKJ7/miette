@@ -55,7 +55,7 @@ struct BadVersion {
     std::vector<miette::Fix> fixes() const { return {miette::Fix("quote it").insert(10, "\"").insert(13, "\"")}; }
     std::string message() const { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 miette::Result<int> parse(const std::string& text) {
     MIETTE_ENSURE(!text.empty(), code = "manifest::empty", "the {} is empty", "manifest");
@@ -102,7 +102,7 @@ int main() {
     const std::string text =
         std::format("{}; {}; {}; {}; {}; {}", load("abc").unwrap(), parse("").unwrap_err(), report.is<BadVersion>(),
                     denied().unwrap_err().code().value_or("no code"), spans.size(),
-                    MIETTE_DIAGNOSTIC(help = "try again", "no answer from {}", "host").help().value_or("no help"));
+                    miette::report({.help = "try again"}, "no answer from {}", "host").help().value_or("no help"));
     std::puts(text.c_str());
     return drawn == expected && text == "6; the manifest is empty; true; generic::13; 1; try again" ? 0 : 1;
 }

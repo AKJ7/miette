@@ -124,12 +124,12 @@ misuse() {
     fi
     grep -qF -- "$expected" <<<"$output" || fail "the message for \`$code\` is missing \`$expected\`: $output"
 }
-# A diagnostic with `$2` as an extra member, checked with MIETTE_CHECK_DIAGNOSTIC.
+# A diagnostic with `$2` as an extra member, checked with check_diagnostic.
 misused_member() {
-    misuse "$1" "struct D { std::string message() const { return {}; } $2 }; MIETTE_CHECK_DIAGNOSTIC(D);"
+    misuse "$1" "struct D { std::string message() const { return {}; } $2 }; static_assert(miette::check_diagnostic<D>());"
 }
-misuse "a diagnostic needs a message()" "struct D {}; MIETTE_CHECK_DIAGNOSTIC(D);"
-misuse "message() must be const" "struct D { std::string message() { return {}; } }; MIETTE_CHECK_DIAGNOSTIC(D);"
+misuse "a diagnostic needs a message()" "struct D {}; static_assert(miette::check_diagnostic<D>());"
+misuse "message() must be const" "struct D { std::string message() { return {}; } }; static_assert(miette::check_diagnostic<D>());"
 misused_member "code must be a string" "struct C {}; C code() const { return {}; }"
 misused_member "code() must be const" "std::string code() { return {}; }"
 misused_member "severity must be a miette::Severity" "int severity() const { return 1; }"
@@ -154,9 +154,10 @@ misuse "MIETTE_LABELS: every member must be a Label" \
     "struct D { int span; MIETTE_LABELS(span) }; void f() { static_cast<void>(D{}.labels()); }"
 # Format strings are checked at compile time.
 misuse "error" 'auto f() { return miette::make_diagnostic("{} {}", 1); }'
-misuse "error" 'auto f() { return MIETTE_DIAGNOSTIC(code = "c", "{} {}", 1); }'
 misuse "error" 'auto f() { return miette::report("{} {}", 1); }'
+misuse "error" 'auto f() { return miette::report({.code = "c"}, "{} {}", 1); }'
 misuse "error" 'miette::Result<int> f() { MIETTE_BAIL("{} {}", 1); }'
+misuse "error" 'miette::Result<int> f() { MIETTE_BAIL(code = "c", "{} {}", 1); }'
 # What a report can't be made from, or to.
 misuse "error" 'struct Opaque {}; miette::Report f() { return miette::into_diagnostic(Opaque{}); }'
 misuse "error" 'miette::Report f(miette::DiagnosticRef d) { return d; }'
@@ -166,7 +167,7 @@ misuse "error" 'miette::Result<int> g(); result::Result<int> f() { RESULT_TRY_AS
 # What a report can't be formatted with.
 misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:>10}", r); }'
 misuse "error" 'std::string f(const miette::Report& r) { return std::format("{:##}", r); }'
-misuse "are option names here" 'auto f(int code) { return MIETTE_DIAGNOSTIC("exit code {}", code); }'
+misuse "are option names here" 'miette::Result<int> f(int code) { MIETTE_BAIL("exit code {}", code); }'
 # Annotations, for a compiler that has reflection.
 if echo '#include <miette/derive.hpp>
 static_assert(MIETTE_HAS_DERIVE);' | "$cxx" -std=c++26 -freflection "${include[@]}" "${warn[@]}" -x c++ -fsyntax-only - 2>/dev/null; then

@@ -13,15 +13,16 @@
 - The `diagnostic` concept: any type with a `message()` is a diagnostic, and its code, severity,
   help, URL, source code, labels, related diagnostics and causes are found by name.
   `diagnostic_traits` does the same for types you can't change. Exceptions and `std::error_code`
-  are diagnostics. `MIETTE_CHECK_DIAGNOSTIC(T)` reports members with an unusable type.
+  are diagnostics. `check_diagnostic<T>()`, in a `static_assert`, reports members with an unusable
+  type.
 - `DiagnosticRef`, a reference to a diagnostic of any type, with `downcast_ref` and without RTTI;
   and `DiagnosticBase`, an optional base class with virtual functions.
 - `LabeledSpan`, `Label<"text">` and `MIETTE_LABELS`.
-- `MietteDiagnostic`, `make_diagnostic(format, args...)` and
-  `MIETTE_DIAGNOSTIC(code = ..., help = ..., format, args...)`.
+- `MietteDiagnostic`, and `make_diagnostic(format, args...)`, with a format string checked at compile time.
 - `Report`, which owns a diagnostic of any type in one pointer, with `wrap_err`, `with_source_code`,
-  `chain`, `root_cause` and downcasts to the original; `miette::Result<T>`; and `miette::report`,
-  `MIETTE_REPORT`, `MIETTE_BAIL` and `MIETTE_ENSURE`.
+  `chain`, `root_cause` and downcasts to the original; `miette::Result<T>`; `miette::report`,
+  also with options, `report({.code = ..., .help = ...}, format, args...)`, or with a diagnostic; and `MIETTE_BAIL` and
+  `MIETTE_ENSURE`.
 - Conversions to `Report`, also in `RESULT_TRY`: from diagnostics, `result::Error`, `std::error_code`
   and error code enums, exceptions, and anything `std::format` takes. `into_diagnostic` for `map_err`
   and `transform_error`; `wrap_err` for results, `std::expected` and optionals; `try_call` for functions

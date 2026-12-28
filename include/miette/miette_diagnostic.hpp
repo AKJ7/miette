@@ -1,7 +1,6 @@
 /**
  * @file miette_diagnostic.hpp
- * @brief Diagnostics built on the spot: `MietteDiagnostic`, `make_diagnostic` and
- * `MIETTE_DIAGNOSTIC`.
+ * @brief Diagnostics built on the spot: `MietteDiagnostic` and `make_diagnostic`.
  */
 #pragma once
 
@@ -228,7 +227,7 @@ template <class... Args>
 
 namespace detail {
 
-/** @brief One `name = value` of `MIETTE_DIAGNOSTIC`. */
+/** @brief One `name = value` of `MIETTE_BAIL` and `MIETTE_ENSURE`. */
 class MIETTE_EXPORT DiagnosticOption {
 public:
     /** @brief `with_code`, `with_help` or `with_url`. */
@@ -254,7 +253,7 @@ private:
     std::vector<LabeledSpan> labels_;
 };
 
-/** @brief The names `MIETTE_DIAGNOSTIC` takes. Assigning to one makes a `DiagnosticOption`. */
+/** @brief The names `MIETTE_BAIL` and `MIETTE_ENSURE` take. Assigning to one makes a `DiagnosticOption`. */
 namespace options {
 
 /** @brief `code`, `help` or `url`. */
@@ -295,8 +294,8 @@ inline constexpr bool is_option_name = std::is_same_v<T, options::TextName> || s
 template <class... Args>
 [[nodiscard]] MietteDiagnostic build_diagnostic(std::format_string<Args...> format, Args&&... args) {
     static_assert(!(is_option_name<std::remove_cvref_t<Args>> || ...),
-                  "MIETTE_DIAGNOSTIC: code, help, url, severity and labels are option names here, so a variable with "
-                  "that name can't be an argument; rename it, or use miette::make_diagnostic");
+                  "MIETTE_BAIL and MIETTE_ENSURE: code, help, url, severity and labels are option names here, so a variable "
+                  "with that name can't be an argument; rename it, or use miette::report");
     return make_diagnostic(format, std::forward<Args>(args)...);
 }
 template <class... Args>

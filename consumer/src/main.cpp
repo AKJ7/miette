@@ -22,7 +22,7 @@ struct BadVersion {
 
     [[nodiscard]] static std::string message() { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 miette::Result<std::string> version_of(const std::string& manifest) {
     const std::size_t at = manifest.find("version = ");

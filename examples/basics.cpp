@@ -24,7 +24,7 @@ struct BadVersion {
 
     std::string message() const { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 // A function that takes any diagnostic.
 void log(miette::DiagnosticRef d) { std::cout << d.code().value_or("no code") << ": " << d.message() << '\n'; }
@@ -37,8 +37,9 @@ int main() {
 
     // Or build one on the spot.
     const std::string key = "authors";
-    const auto eof = MIETTE_DIAGNOSTIC(code = "parse::eof", help = "add a `]`",
-                                       "unexpected end of input after `{}`", key);
+    const auto eof = miette::make_diagnostic("unexpected end of input after `{}`", key)
+                     .with_code("parse::eof")
+                     .with_help("add a `]`");
 
     log(bad_version);
     log(eof);

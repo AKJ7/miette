@@ -168,19 +168,19 @@ static_assert(!miette::diagnostic<miette::NamedSource>);
 static_assert(!std::is_convertible_v<int, DiagnosticRef>);
 static_assert(std::is_trivially_copyable_v<DiagnosticRef> && sizeof(DiagnosticRef) == 2 * sizeof(void*));
 
-MIETTE_CHECK_DIAGNOSTIC(OnlyMessage);
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
-MIETTE_CHECK_DIAGNOSTIC(Everything);
-MIETTE_CHECK_DIAGNOSTIC(Foreign);
-MIETTE_CHECK_DIAGNOSTIC(Absent);
-MIETTE_CHECK_DIAGNOSTIC(Data);
-MIETTE_CHECK_DIAGNOSTIC(ViewLabels);
-MIETTE_CHECK_DIAGNOSTIC(Tree);
-MIETTE_CHECK_DIAGNOSTIC(DiagnosticCause);
-MIETTE_CHECK_DIAGNOSTIC(miette::DiagnosticBase);
-MIETTE_CHECK_DIAGNOSTIC(miette::MietteDiagnostic);
-MIETTE_CHECK_DIAGNOSTIC(miette::MietteError);
-MIETTE_CHECK_DIAGNOSTIC(std::system_error);
+static_assert(miette::check_diagnostic<OnlyMessage>());
+static_assert(miette::check_diagnostic<BadVersion>());
+static_assert(miette::check_diagnostic<Everything>());
+static_assert(miette::check_diagnostic<Foreign>());
+static_assert(miette::check_diagnostic<Absent>());
+static_assert(miette::check_diagnostic<Data>());
+static_assert(miette::check_diagnostic<ViewLabels>());
+static_assert(miette::check_diagnostic<Tree>());
+static_assert(miette::check_diagnostic<DiagnosticCause>());
+static_assert(miette::check_diagnostic<miette::DiagnosticBase>());
+static_assert(miette::check_diagnostic<miette::MietteDiagnostic>());
+static_assert(miette::check_diagnostic<miette::MietteError>());
+static_assert(miette::check_diagnostic<std::system_error>());
 
 // --- the parts ----------------------------------------------------------------------------------
 

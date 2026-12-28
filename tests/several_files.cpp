@@ -158,7 +158,7 @@ struct Duplicate {
     MIETTE_LABELS(first, others)
     [[nodiscard]] static std::string message() { return "twice"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(Duplicate);
+static_assert(miette::check_diagnostic<Duplicate>());
 
 TEST(SeveralFiles, InMietteLabelsAndReports) {
     const Duplicate d{program, {35, 7}, {declaration().in(header)}};

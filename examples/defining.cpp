@@ -28,7 +28,7 @@ struct UnknownKey {
         return similar ? std::optional("did you mean `" + *similar + "`?") : std::nullopt;
     }
 };
-MIETTE_CHECK_DIAGNOSTIC(UnknownKey);
+static_assert(miette::check_diagnostic<UnknownKey>());
 
 // --- data members: for parts that are always the same ---------------------------------------------
 
@@ -44,7 +44,7 @@ struct DuplicateKey {
 
     std::string message() const { return "`" + key + "` is set twice"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(DuplicateKey);
+static_assert(miette::check_diagnostic<DuplicateKey>());
 
 // --- labels made at run time ----------------------------------------------------------------------
 
@@ -59,7 +59,7 @@ struct TypeMismatch {
         return {miette::LabeledSpan::at(value, "expected " + expected + ", found " + found)};
     }
 };
-MIETTE_CHECK_DIAGNOSTIC(TypeMismatch);
+static_assert(miette::check_diagnostic<TypeMismatch>());
 
 // --- a class hierarchy ----------------------------------------------------------------------------
 

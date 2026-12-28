@@ -18,7 +18,7 @@ const miette::NamedSource program("b.cpp", std::string("int main() {\n    connec
 int main() {
     const miette::SourceSpan call(17, 7);
     const miette::SourceSpan declaration(5, 7);
-    example::print(MIETTE_DIAGNOSTIC("`connect` takes 2 arguments, but 1 was given")
+    example::print(miette::make_diagnostic("`connect` takes 2 arguments, but 1 was given")
                        .with_source_code(program)
                        .with_label(miette::LabeledSpan::at(call, "1 argument"))
                        .and_label(miette::LabeledSpan::at(declaration, "declared here").in(header)));

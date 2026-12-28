@@ -134,7 +134,7 @@ TEST(Fixes, StayInAReport) {
     const auto report = miette::Report(FromBase()).wrap_err("w").with_source_code(std::string("text"));
     ASSERT_EQ(report.fixes().size(), 1U);
     EXPECT_EQ(report.fixes().front().message(), "f");
-    EXPECT_TRUE(MIETTE_DIAGNOSTIC("m").fixes().empty());
+    EXPECT_TRUE(miette::make_diagnostic("m").fixes().empty());
 }
 
 // --- drawing ------------------------------------------------------------------------------------
@@ -160,7 +160,7 @@ struct UnknownField {
     [[nodiscard]] static std::string_view help() { return "the fields are listed in the manual"; }
     [[nodiscard]] std::vector<Fix> fixes() const { return {Fix("use `standard`").replace(span, "standard")}; }
 };
-MIETTE_CHECK_DIAGNOSTIC(UnknownField);
+static_assert(miette::check_diagnostic<UnknownField>());
 
 TEST(DrawnFixes, AreAfterTheHelp) {
     const std::string text = "[package]\nname = \"x\"\nstandrad = 20\n";

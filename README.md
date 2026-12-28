@@ -26,7 +26,7 @@ struct BadVersion {
 
     std::string message() const { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 const std::string text = "name = \"demo\"\nversion = 1.0\n";
 const BadVersion bad_version{miette::NamedSource("cx.toml", text), {text.find("1.0"), 3}};
@@ -66,8 +66,8 @@ cx::manifest::bad_version
   `testing`.
 - **Printed by itself.** An error that `main` returns, a failed `unwrap()` and an uncaught exception are printed as reports.
   Examples: `main`, `panic`.
-- **Diagnostics built on the spot.** `MIETTE_DIAGNOSTIC(code = "...", "bad {}", x)` with a format string
-  checked at compile time, or `MietteDiagnostic` with `with_code`, `with_label` and the like.
+- **Diagnostics built on the spot.** `make_diagnostic("bad {}", x)` with a format string checked at compile
+  time, and `with_code`, `with_label` and the like for the other parts; or `report({.code = "..."}, "bad {}", x)`.
 - **One error type to return.** `Report` owns a diagnostic of any type in one pointer. Messages can be put on
   top (`wrap_err`) and source code added late (`with_source_code`) without losing the labels, and the
   original can be taken out again. Examples: `config`, `parser`, `reports`.
@@ -93,7 +93,7 @@ That is for [cx](https://github.com/AKJ7/cortex). With CMake, it is `find_packag
 `miette::miette`; there are also a Conan recipe and a vcpkg port. See `docs/build-systems.md`.
 
 - Include `<miette/miette.hpp>`, which has everything.
-- **Define a diagnostic** as above. Use `MIETTE_CHECK_DIAGNOSTIC(T)` after the type: it reports parts with a
+- **Define a diagnostic** as above. Use `static_assert(miette::check_diagnostic<T>())` after the type: it reports parts with a
   type that can't be used. `docs/defining-diagnostics.md` has every way to do it.
 - **Return a `miette::Result<T>`**, and check with `MIETTE_ENSURE` and `MIETTE_BAIL`. A function that only
   knows the text gives its labels offsets into it; the caller that knows the file adds it:
@@ -184,7 +184,7 @@ Run one with `cx run --example <name>`:
   has views of its own.
 - **Modules:** `modules/miette.cppm` is the library as `import miette;`, which exports the module `result` too. It needs
   GCC 15 or Clang 20, or newer. Add it and `modules/result.cppm` of `result` to your build as module interface units (with
-  cx, copy both into your package's `src/`). For the macros, include `<miette/macros.hpp>` after the import, and
+  cx, copy both into your package's `src/`). For `MIETTE_LABELS`, `MIETTE_BAIL`, `MIETTE_ENSURE` and `RESULT_TRY`, include `<miette/macros.hpp>` after the import, and
   `<source_location>` and `<vector>` before it.
 
 ## Performance

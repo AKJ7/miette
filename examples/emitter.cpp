@@ -18,12 +18,15 @@ namespace {
 void lint(miette::Emitter& emitter, const std::string& name, const std::string& text) {
     const miette::NamedSource source(name, text);
     if (const std::size_t at = text.find('\t'); at != std::string::npos) {
-        emitter.emit(MIETTE_DIAGNOSTIC(code = "lint::tab", severity = miette::Severity::Warning, "a tab")
+        emitter.emit(miette::make_diagnostic("a tab")
+                         .with_code("lint::tab")
+                         .with_severity(miette::Severity::Warning)
                          .with_label(miette::LabeledSpan::at({at, 1}, "use spaces"))
                          .with_source_code(source));
     }
     if (const std::size_t at = text.find("= ="); at != std::string::npos) {
-        emitter.emit(MIETTE_DIAGNOSTIC(code = "lint::equals", "`=` twice")
+        emitter.emit(miette::make_diagnostic("`=` twice")
+                         .with_code("lint::equals")
                          .with_label(miette::LabeledSpan::at({at, 3}, "remove one"))
                          .with_source_code(source));
     }

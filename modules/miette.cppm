@@ -4,10 +4,10 @@
 // cx, copy both into your package's src/; they aren't in the src/ of their packages, so code that only includes
 // the headers never needs module support). It exports the module `result` too.
 //
-// Macros can't be exported, so include <miette/macros.hpp> after the import for MIETTE_LABELS, MIETTE_REPORT and the
-// others, and for RESULT_TRY. What the macros use of the standard library has to be included before it:
+// Macros can't be exported, so include <miette/macros.hpp> after the import for MIETTE_LABELS, MIETTE_BAIL and
+// MIETTE_ENSURE, and for RESULT_TRY. What the macros use of the standard library has to be included before it:
 //
-//     #include <source_location> // MIETTE_REPORT, MIETTE_BAIL, MIETTE_ENSURE
+//     #include <source_location> // MIETTE_BAIL, MIETTE_ENSURE
 //     #include <vector>          // MIETTE_LABELS
 //
 //     import miette;
@@ -43,6 +43,7 @@ using miette::SpanContents;
 using miette::TextSource;
 
 // diagnostic.hpp and miette_diagnostic.hpp
+using miette::check_diagnostic;
 using miette::diagnostic;
 using miette::diagnostic_traits;
 using miette::DiagnosticBase;
@@ -70,6 +71,7 @@ using miette::IntoDiagnostic;
 using miette::Ok;
 using miette::Report;
 using miette::report;
+using miette::ReportOptions;
 using miette::Result;
 using miette::wrap_err;
 using miette::wrap_err_with;
@@ -134,8 +136,6 @@ using miette::operator<<;
 
 // What the macros of <miette/macros.hpp> name.
 export namespace miette::detail {
-using miette::detail::build_diagnostic;
-using miette::detail::check_diagnostic;
 using miette::detail::collect_labels;
 using miette::detail::ignore_unused;
 } // namespace miette::detail

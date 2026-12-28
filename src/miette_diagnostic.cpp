@@ -1,6 +1,6 @@
 /**
  * @file miette_diagnostic.cpp
- * @brief `MietteDiagnostic`, and the options of `MIETTE_DIAGNOSTIC`.
+ * @brief `MietteDiagnostic`, and the options of `MIETTE_BAIL` and `MIETTE_ENSURE`.
  */
 #include <miette/miette_diagnostic.hpp>
 
@@ -83,7 +83,7 @@ const SourceCode* MietteDiagnostic::source_code() const noexcept { return source
 
 namespace detail {
 
-// --- MIETTE_DIAGNOSTIC --------------------------------------------------------------------------
+// --- the options of the macros ------------------------------------------------------------------
 
 DiagnosticOption::DiagnosticOption(Setter setter, std::string text) noexcept : setter_(setter), text_(std::move(text)) {}
 DiagnosticOption::DiagnosticOption(Severity severity) noexcept : severity_(severity) {}

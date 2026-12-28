@@ -26,7 +26,7 @@ struct NotANumber {
 
     std::string message() const { return "only numbers can be added"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(NotANumber);
+static_assert(miette::check_diagnostic<NotANumber>());
 
 miette::Result<int> sum(const std::string& text) {
     int total = 0;

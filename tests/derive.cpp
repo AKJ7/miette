@@ -45,7 +45,7 @@ struct [[=derive::diagnostic{.code = "cx::manifest::unknown_key",
     [[=derive::label()]] std::vector<miette::SourceSpan> more;
     [[=derive::related]] std::vector<miette::Report> others;
 };
-MIETTE_CHECK_DIAGNOSTIC(UnknownKey);
+static_assert(miette::check_diagnostic<UnknownKey>());
 
 struct UnknownKeyByHand {
     static constexpr std::string_view code = "cx::manifest::unknown_key";
@@ -97,7 +97,7 @@ struct [[=derive::message("cannot save")]] SaveFailed {
 };
 
 TEST(Derive, Causes) {
-    const LoadFailed failed{.cause = MIETTE_REPORT(code = "a::b", "no disk"),
+    const LoadFailed failed{.cause = miette::report({.code = "a::b"}, "no disk"),
                             .advice = "buy one",
                             .level = miette::Severity::Advice};
     const miette::DiagnosticRef d = failed;
@@ -131,7 +131,7 @@ private:
                                                                               miette::LabeledSpan::underline({7, 1})};
     std::string name_;
 };
-MIETTE_CHECK_DIAGNOSTIC(Mixed);
+static_assert(miette::check_diagnostic<Mixed>());
 
 TEST(Derive, BasesAndPartsByName) {
     const Mixed mixed("x");
@@ -168,7 +168,7 @@ TEST(Derive, Transparent) {
     const Wrapper wrapper{std::move(key)};
     EXPECT_EQ(rendered(wrapper), expected);
     EXPECT_EQ(miette::DiagnosticRef(wrapper).exit_code(), 3);
-    const AnyError any{MIETTE_REPORT(code = "a::b", "m")};
+    const AnyError any{miette::report({.code = "a::b"}, "m")};
     EXPECT_EQ(miette::DiagnosticRef(any).code(), "a::b");
 }
 
