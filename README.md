@@ -118,7 +118,7 @@ What the example `showcase` prints, in the colors of a terminal.
 
 ```toml
 [dependencies]
-miette = { git = "https://github.com/AKJ7/miette", tag = "v1.0.0" }
+miette = { git = "https://github.com/AKJ7/miette", tag = "v2.0.0" }
 ```
 
 That is for [cx](https://github.com/AKJ7/cortex). With CMake, it is `find_package(miette)` or `FetchContent`, and the target

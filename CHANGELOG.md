@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.0.0 - Unreleased
+
+### Removed
+
+- The macros, and `<miette/macros.hpp>`. Functions do the same:
+
+  | 1.0 | 2.0 |
+  | --- | --- |
+  | `MIETTE_CHECK_DIAGNOSTIC(T);` | `static_assert(miette::check_diagnostic<T>());` |
+  | `MIETTE_LABELS(a, b)` | `std::vector<miette::LabeledSpan> labels() const { return {a, b}; }` |
+  | `MIETTE_DIAGNOSTIC(code = "c", "bad {}", x)` | `miette::make_diagnostic("bad {}", x).with_code("c")` |
+  | `MIETTE_REPORT(code = "c", "bad {}", x)` | `miette::report({.code = "c"}, "bad {}", x)` |
+  | `MIETTE_BAIL(...);` | `return miette::Err(miette::report(...));` |
+  | `MIETTE_ENSURE(condition, ...);` | `if (!(condition)) { return miette::Err(miette::report(...)); }` |
+
+  For the macros of `result`, such as `RESULT_TRY`, after `import miette;`, include `<result/macros.hpp>`.
+
+### Added
+
+- `miette::report` with options, `report({.code = ..., .help = ...}, format, args...)`, and with a diagnostic, which records where
+  the report is made; `ReportOptions`; and `check_diagnostic<T>()`.
+- `EmittedErrors::reached_limit`.
+
+### Changed
+
+- The summary of an `Emitter` says when `max_errors` was reached: `stopped after 20 errors, the limit`.
+- SARIF says which line ends are counted, in `newlineSequences`.
+
+### Fixed
+
+- `Emitter` left out diagnostics that weren't duplicates, and didn't count them: those in different sources without a name, and
+  those that differ only in the help, the URL, the fixes, the related diagnostics or the place of a cause.
+- `Format::Short`, `Format::Sarif` and `Emitter::take_fixes` include diagnostics that are related to a related one.
+- The lines and columns in SARIF are right in text where a `\r` alone ends lines.
+
 ## 1.0.0 - 2026-12-28
 
 ### Added
@@ -13,15 +48,15 @@
 - The `diagnostic` concept: any type with a `message()` is a diagnostic, and its code, severity,
   help, URL, source code, labels, related diagnostics and causes are found by name.
   `diagnostic_traits` does the same for types you can't change. Exceptions and `std::error_code`
-  are diagnostics. `check_diagnostic<T>()`, in a `static_assert`, reports members with an unusable
-  type.
+  are diagnostics. `MIETTE_CHECK_DIAGNOSTIC(T)` reports members with an unusable type.
 - `DiagnosticRef`, a reference to a diagnostic of any type, with `downcast_ref` and without RTTI;
   and `DiagnosticBase`, an optional base class with virtual functions.
-- `LabeledSpan` and `Label<"text">`.
-- `MietteDiagnostic`, and `make_diagnostic(format, args...)`, with a format string checked at compile time.
+- `LabeledSpan`, `Label<"text">` and `MIETTE_LABELS`.
+- `MietteDiagnostic`, `make_diagnostic(format, args...)` and
+  `MIETTE_DIAGNOSTIC(code = ..., help = ..., format, args...)`.
 - `Report`, which owns a diagnostic of any type in one pointer, with `wrap_err`, `with_source_code`,
   `chain`, `root_cause` and downcasts to the original; `miette::Result<T>`; and `miette::report`,
-  also with options, `report({.code = ..., .help = ...}, format, args...)`, or with a diagnostic.
+  `MIETTE_REPORT`, `MIETTE_BAIL` and `MIETTE_ENSURE`.
 - Conversions to `Report`, also in `RESULT_TRY`: from diagnostics, `result::Error`, `std::error_code`
   and error code enums, exceptions, and anything `std::format` takes. `into_diagnostic` for `map_err`
   and `transform_error`; `wrap_err` for results, `std::expected` and optionals; `try_call` for functions
@@ -54,7 +89,8 @@
   `set_backtrace_style` and `ReportHandler::set_backtrace`.
 - `<miette/derive.hpp>`: diagnostics from annotations, like Rust's `#[derive(Diagnostic)]`, on compilers with the reflection of
   C++26.
-- `modules/miette.cppm`, the library as a C++20 module, `import miette;`.
+- `modules/miette.cppm`, the library as a C++20 module, `import miette;`; and `<miette/macros.hpp>`, the macros alone, to
+  include after the import.
 - Views for debuggers in `tools/`: GDB, LLDB and Visual Studio show reports, diagnostics, labels and spans.
 - Guides in `docs/`: defining diagnostics, returning reports, printing them, how a program ends, and a reference for
   people who know Rust's miette. Examples, run with `cx run --example <name>`.

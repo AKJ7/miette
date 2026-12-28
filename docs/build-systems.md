@@ -35,7 +35,7 @@ CMake 3.23 or newer. The target `miette::miette` asks for C++20 and links `resul
 From an installed copy:
 
 ```cmake
-find_package(miette 1.0 CONFIG REQUIRED)
+find_package(miette 2.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE miette::miette)
 ```
 
@@ -45,7 +45,7 @@ From source, without installing:
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(miette GIT_REPOSITORY https://github.com/AKJ7/miette GIT_TAG v1.0.0)
+FetchContent_Declare(miette GIT_REPOSITORY https://github.com/AKJ7/miette GIT_TAG v2.0.0)
 FetchContent_MakeAvailable(miette)
 target_link_libraries(app PRIVATE miette::miette)
 ```
@@ -94,7 +94,7 @@ The second command also builds the program in `consumer/` against the package an
 
 ```python
 def requirements(self):
-    self.requires("miette/1.0.0")
+    self.requires("miette/2.0.0")
 ```
 
 With the `CMakeDeps` generator, `find_package(miette CONFIG REQUIRED)` and `miette::miette` work as with an installed CMake package.
@@ -129,7 +129,7 @@ Google Benchmark.
 (CMake 3.28 or newer, with Ninja):
 
 ```cmake
-find_package(miette 1.0 CONFIG REQUIRED)
+find_package(miette 2.0 CONFIG REQUIRED)
 cmake_path(GET miette_MODULE_INTERFACE PARENT_PATH miette_module_dir)
 cmake_path(GET result_MODULE_INTERFACE PARENT_PATH result_module_dir)
 add_library(miette_module)

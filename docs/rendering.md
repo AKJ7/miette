@@ -179,9 +179,9 @@ error: aborting due to 1 previous error; 1 warning emitted
 
 | Option | Default |
 | --- | --- |
-| `max_errors(n)` | no limit; when it is reached, `emit` returns false and prints nothing more |
+| `max_errors(n)` | no limit; when it is reached, `emit` returns false and prints nothing more, and the summary is `stopped after 20 errors, the limit` |
 | `format(format)` | `Format::Human` |
-| `deduplicate(bool)` | on: a diagnostic that says the same about the same place is printed once |
+| `deduplicate(bool)` | on: a diagnostic that says the same about the same place is printed once. In sources without a name, that is the same text around the label |
 | `sorted(bool)` | off; when on, `finish` prints everything, by source name and offset |
 | `deny_warnings(bool)` | off; when on, `finish` also fails when there were only warnings |
 | `tool(name, version)` | the name and the version of the program in SARIF: `miette`, and none |
