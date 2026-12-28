@@ -17,7 +17,9 @@ namespace {
 miette::Result<std::string> version_of(const std::string& text) {
     const std::size_t start = text.find("version = ") + 10;
     if (text[start] != '"') {
-        return miette::Err(MIETTE_DIAGNOSTIC(code = "manifest::bad_version", help = "quote it", "the version must be a string")
+        return miette::Err(miette::make_diagnostic("the version must be a string")
+                               .with_code("manifest::bad_version")
+                               .with_help("quote it")
                                .with_source_code(miette::NamedSource("cx.toml", text))
                                .with_label(miette::LabeledSpan::at({start, text.size() - start}, "this is a number")));
     }

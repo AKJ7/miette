@@ -67,7 +67,7 @@ try {
 
 ```text
 Error:   × Main thread panicked.
-  ├─▶ at examples/panic.cpp:35:44
+  ├─▶ at examples/panic.cpp:38:44
   ╰─▶ called `Result::unwrap()` on an `Err` value: ports::unknown
 
         × there is no port for `smtp`

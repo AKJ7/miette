@@ -5,6 +5,7 @@
 #include <miette/emitter.hpp>
 
 #include <algorithm>
+#include <functional>
 #include <iterator>
 #include <mutex>
 #include <optional>
@@ -103,8 +104,8 @@ void append_line(std::string& out, std::string_view text) {
     }
 }
 
-/** @brief The diagnostic in the format `Short`; what is related to it follows when `depth` is more than 0. */
-void append_short(std::string& out, DiagnosticRef d, const SourceCode* parent_source, int depth) {
+/** @brief The diagnostic in the format `Short`; what is related to it follows. */
+void append_short(std::string& out, const rendering::Level& level, DiagnosticRef d, const SourceCode* parent_source) {
     const SourceCode* source = d.source_code() != nullptr ? d.source_code() : parent_source;
     if (const Place place = place_of(d, source); !place.line_and_column.empty()) {
         append_line(out, place.source.empty() ? "<source>" : std::string_view(place.source));
@@ -126,39 +127,89 @@ void append_short(std::string& out, DiagnosticRef d, const SourceCode* parent_so
         }
     }
     out += '\n';
-    if (depth > 0) {
-        d.for_each_related([&](DiagnosticRef related) { append_short(out, related, source, depth - 1); });
+    d.for_each_related([&](DiagnosticRef related) {
+        if (level.admits(related)) {
+            append_short(out, rendering::Level(related, level), related, source);
+        }
+    });
+}
+
+/** @brief Appends a part of an `identity`, with its size, so that no two lists of parts make the same text. */
+void append_part(std::string& key, std::string_view part) {
+    key += std::to_string(part.size()) + ':';
+    key += part;
+}
+
+/** @brief Appends what a diagnostic itself says, and where: all but its causes and what is related to it. */
+void append_own_parts(std::string& key, DiagnosticRef d, const SourceCode* source) {
+    const auto add = [&key](std::string_view part) { append_part(key, part); };
+    const auto add_span = [&add](const SourceSpan& span) {
+        add(std::to_string(span.offset()) + '+' + std::to_string(span.len()));
+    };
+    add(std::to_string(static_cast<int>(d.severity())));
+    add(d.code().value_or(""));
+    add(d.message());
+    add(d.help().value_or(""));
+    add(d.url().value_or(""));
+    const std::vector<LabeledSpan> labels = d.labels();
+    add(std::to_string(labels.size()));
+    for (const LabeledSpan& label : labels) {
+        add_span(label.inner());
+        add(label.primary() ? "primary" : "");
+        add(label.label().value_or(""));
+        const SourceCode* other = rendering::other_source(label, source);
+        const SourceCode* in = other != nullptr ? other : source;
+        if (in == nullptr) {
+            continue;
+        }
+        add(rendering::name_of(*in, label.inner()).value_or(""));
+        // A source may have no name, or share it with another. So the lines where the label begins count too; not where
+        // the text is in memory, which can be used again for another.
+        const auto lines = in->read_span(SourceSpan(label.offset(), 0), 1, 1);
+        add(lines.is_ok() ? std::to_string(std::hash<std::string_view>{}((*lines)->data())) : "");
+    }
+    const std::vector<Fix> fixes = d.fixes();
+    add(std::to_string(fixes.size()));
+    for (const Fix& fix : fixes) {
+        add(fix.message());
+        add(fix.is_certain() ? "" : "guess");
+        add(std::to_string(fix.edits().size()));
+        for (const FixEdit& edit : fix.edits()) {
+            add_span(edit.span());
+            add(edit.replacement());
+        }
     }
 }
 
 /** @brief A text that is the same for diagnostics that say the same about the same place. */
-std::string identity(DiagnosticRef d) {
-    std::string key = std::to_string(static_cast<int>(d.severity()));
-    const auto add = [&key](std::string_view part) {
-        key += '|' + std::to_string(part.size()) + ':';
-        key += part;
+std::string identity(const rendering::Level& level, DiagnosticRef d, const SourceCode* parent_source) {
+    const SourceCode* source = d.source_code() != nullptr ? d.source_code() : parent_source;
+    std::string key;
+    append_own_parts(key, d, source);
+    const auto add_related = [&](DiagnosticRef of, const SourceCode* of_source) {
+        of.for_each_related([&](DiagnosticRef related) {
+            if (level.admits(related)) {
+                append_part(key, identity(rendering::Level(related, level), related, of_source));
+            }
+        });
     };
-    add(d.code().value_or(""));
-    std::size_t causes = 0;
-    for (const DiagnosticRef cause : Chain(d)) {
-        add(cause.message());
-        if (++causes == 16) {
-            break;
+    add_related(d, source);
+    for (const rendering::Cause& cause : rendering::causes_of(d)) {
+        key += '|';
+        if (!cause.in_full) {
+            append_part(key, cause.diagnostic.message());
+            continue;
         }
-    }
-    add(place_of(d, d.source_code()).source);
-    for (const LabeledSpan& label : d.labels()) {
-        add(std::to_string(label.offset()) + '+' + std::to_string(label.len()));
-        add(label.label().value_or(""));
-        if (const SourceCode* other = rendering::other_source(label, d.source_code())) {
-            add(rendering::name_of(*other, label.inner()).value_or(""));
-        }
+        const SourceCode* own = cause.diagnostic.source_code();
+        append_own_parts(key, cause.diagnostic, own != nullptr ? own : source);
+        add_related(cause.diagnostic, own != nullptr ? own : source);
     }
     return key;
 }
 
-/** @brief Adds the fixes of a diagnostic to those of its source; and, while `depth` is more than 0, those related to it. */
-void collect_fixes(std::vector<SourceFixes>& all, DiagnosticRef d, const SourceCode* parent_source, int depth) {
+/** @brief Adds the fixes of a diagnostic, and of those related to it, to those of its source. */
+void collect_fixes(std::vector<SourceFixes>& all, const rendering::Level& level, DiagnosticRef d,
+                   const SourceCode* parent_source) {
     const SourceCode* source = d.source_code() != nullptr ? d.source_code() : parent_source;
     if (std::vector<Fix> fixes = d.fixes(); !fixes.empty() && source != nullptr) {
         const std::string name = rendering::name_of(*source, SourceSpan(0, 0)).value_or("");
@@ -171,9 +222,11 @@ void collect_fixes(std::vector<SourceFixes>& all, DiagnosticRef d, const SourceC
                                 std::make_move_iterator(fixes.end()));
         }
     }
-    if (depth > 0) {
-        d.for_each_related([&](DiagnosticRef related) { collect_fixes(all, related, source, depth - 1); });
-    }
+    d.for_each_related([&](DiagnosticRef related) {
+        if (level.admits(related)) {
+            collect_fixes(all, rendering::Level(related, level), related, source);
+        }
+    });
 }
 
 } // namespace
@@ -184,7 +237,8 @@ std::string EmittedErrors::message() const {
     if (errors_ == 0) {
         return "aborting due to " + counted(warnings_, "warning") + ", because warnings are denied";
     }
-    std::string text = "aborting due to " + counted(errors_, "previous error");
+    std::string text = reached_limit_ ? "stopped after " + counted(errors_, "error") + ", the limit"
+                                      : "aborting due to " + counted(errors_, "previous error");
     return warnings_ == 0 ? text : text + "; " + counted(warnings_, "warning") + " emitted";
 }
 
@@ -228,7 +282,7 @@ struct Emitter::State {
             text += '\n';
             break;
         case Format::Short:
-            append_short(text, report, nullptr, 1);
+            append_short(text, rendering::Level(report), report, nullptr);
             break;
         case Format::Sarif: // one document, which `finish` writes
             break;
@@ -257,9 +311,9 @@ Emitter::~Emitter() = default;
 bool Emitter::emit(Report report) {
     // The diagnostic's own code runs without a lock.
     const Severity severity = report.severity();
-    std::string key = state_->options.deduplicate_ ? identity(report) : std::string();
+    std::string key = state_->options.deduplicate_ ? identity(rendering::Level(report), report, nullptr) : std::string();
     std::vector<SourceFixes> fixes;
-    collect_fixes(fixes, report, nullptr, 1);
+    collect_fixes(fixes, rendering::Level(report), report, nullptr);
     bool go_on = true;
     {
         const std::lock_guard lock(state_->counting);
@@ -304,8 +358,10 @@ Result<> Emitter::finish() {
     std::vector<Report> held;
     std::size_t errors = 0;
     std::size_t warnings = 0;
+    bool reached_limit = false;
     {
         const std::lock_guard lock(state_->counting);
+        reached_limit = state_->is_full();
         held = std::exchange(state_->held, {});
         errors = std::exchange(state_->errors, std::size_t{0});
         warnings = std::exchange(state_->warnings, std::size_t{0});
@@ -335,7 +391,7 @@ Result<> Emitter::finish() {
     }
 
     if (errors > 0 || (warnings > 0 && state_->options.deny_warnings_)) {
-        const EmittedErrors failure(errors, warnings);
+        const EmittedErrors failure(errors, warnings, reached_limit);
         state_->summarize(failure.message(), Severity::Error);
         return Err(Report(failure));
     }

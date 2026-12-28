@@ -6,10 +6,11 @@
 #   2. every C++ paragraph in README.md and docs/*.md is in an example, and every block of output in
 #      an expected one, so what the documentation shows compiles and is true;
 #   3. links between the documents, and the examples they name, exist;
-#   4. the API reference builds without warnings.
+#   4. the pictures in the README are what the example `showcase` prints (scripts/gen-showcase.py);
+#   5. the API reference builds without warnings.
 #
 #   scripts/check-docs.sh             check
-#   scripts/check-docs.sh --update    write examples/expected/ from what the examples print
+#   scripts/check-docs.sh --update    write examples/expected/ from what the examples print, and the pictures
 #
 # Error messages of the system in the expected output are those of Linux.
 
@@ -95,6 +96,13 @@ if listed != present:
 print("\n".join(errors), end="\n" if errors else "")
 sys.exit(bool(errors))
 PYTHON
+
+echo "== pictures"
+if [[ ${1:-} == --update ]]; then
+    scripts/gen-showcase.py
+else
+    scripts/gen-showcase.py --check
+fi
 
 echo "== API reference"
 log=$(cx doc --no-deps 2>&1) || fail "cx doc failed: $log"

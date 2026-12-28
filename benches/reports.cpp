@@ -18,7 +18,7 @@ struct BadVersion {
     static constexpr std::string_view help = "quote it: version = \"1.0\"";
 
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] static std::string_view message() { return "the version must be a string"; }
 };
@@ -34,9 +34,10 @@ void made(benchmark::State& state, F make) {
 
 BENCHMARK_CAPTURE(made, report, [] { return miette::report("port {} is out of range", 70000); });
 BENCHMARK_CAPTURE(made, report_with_labels, [] {
-    return MIETTE_REPORT(code = "config::port", help = "use one below 65536",
-                         labels = {miette::LabeledSpan::at(miette::SourceSpan(7, 5), "this one")},
-                         "port {} is out of range", 70000);
+    return miette::report({.code = "config::port",
+                           .help = "use one below 65536",
+                           .labels = {miette::LabeledSpan::at(miette::SourceSpan(7, 5), "this one")}},
+                          "port {} is out of range", 70000);
 });
 BENCHMARK_CAPTURE(made, own_type, [] { return miette::Report(BadVersion{{34, 3}}); });
 BENCHMARK_CAPTURE(made, result_error, [] { return result::fail("port {} is out of range", 70000); });

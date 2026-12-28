@@ -22,9 +22,9 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `&dyn Diagnostic` | `DiagnosticRef` | `related()` is `for_each_related(f)`; `severity()` is `Severity::Error` when there is none |
 | `Severity` | same | `Advice < Warning < Error` |
 | `MietteDiagnostic` | same | `with_source_code` is an addition |
-| `diagnostic!(code = "c", "bad {x}")` | `MIETTE_DIAGNOSTIC(code = "c", "bad {}", x)` | also `make_diagnostic("bad {}", x)` |
+| `diagnostic!(code = "c", "bad {x}")` | `make_diagnostic("bad {}", x).with_code("c")` | |
 | `LabeledSpan` | same | same functions |
-| `#[label("text")]` | `Label<"text">` and `MIETTE_LABELS` | |
+| `#[label("text")]` | `Label<"text">`, listed in `labels()` | |
 
 ## Source code
 
@@ -46,8 +46,8 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `Result<T>` | `miette::Result<T>` | `result::Result<T, Report>`; `Result<()>` is `Result<>` |
 | `Report::new(d)`, `d.into()` | `Report(d)`, or the implicit conversion | |
 | `Report::msg(m)` | same | |
-| `miette!("bad {x}")` | `miette::report("bad {}", x)` | `MIETTE_REPORT(...)` with options |
-| `bail!`, `ensure!` | `MIETTE_BAIL`, `MIETTE_ENSURE` | |
+| `miette!("bad {x}")` | `miette::report("bad {}", x)` | with options: `miette::report({.code = "c"}, "bad {}", x)` |
+| `bail!`, `ensure!` | `return miette::Err(miette::report(...));` | for `ensure!`, in an `if` |
 | `wrap_err`, `wrap_err_with`, `context`, `with_context` | same | on a `Result`: the members `context` and `with_context`, or `miette::wrap_err(r, "...")`; see [the difference](reports.md#context) |
 | `with_source_code` | same | on a `Result`: `r.map_err(...)` |
 | `is`, `downcast`, `downcast_ref`, `downcast_mut` | same | |
@@ -94,9 +94,9 @@ Every public item of Rust's miette 7.6, its C++ spelling, and where the two diff
 | `#[diagnostic(url("..."))]` | `url`, a data member or a function |
 | `#[diagnostic(severity(Warning))]` | `static constexpr miette::Severity severity = miette::Severity::Warning;` |
 | `#[source_code] src: NamedSource<String>` | `miette::NamedSource src;` |
-| `#[label("here")] at: SourceSpan` | `miette::Label<"here"> at;` and `MIETTE_LABELS(at)` |
+| `#[label("here")] at: SourceSpan` | `miette::Label<"here"> at;`, and `at` in what `labels()` returns |
 | `#[label("{text}")]`, `#[label(primary, "...")]` | a `labels()` function; `LabeledSpan::new_primary_with_span` |
-| `#[label(collection)]` | a range member in `MIETTE_LABELS` |
+| `#[label(collection)]` | a range member, which `labels()` adds to what it returns |
 | `#[related] others: Vec<E>` | `const std::vector<E>& related() const` |
 | `#[source]`, `#[from]` | a `source()` function; conversions are constructors |
 | `#[diagnostic_source]` | a `diagnostic_source()` function |

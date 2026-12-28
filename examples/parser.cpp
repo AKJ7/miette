@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <miette/miette.hpp>
 
@@ -19,7 +20,7 @@ struct UnexpectedToken {
     static constexpr std::string_view help = "a number or `(` can be here";
 
     miette::Label<"here"> at;
-    MIETTE_LABELS(at)
+    std::vector<miette::LabeledSpan> labels() const { return {at}; }
 
     std::string message() const { return "this isn't the start of an expression"; }
 };
@@ -29,7 +30,7 @@ struct Unclosed {
 
     miette::Label<"opened here"> open;
     miette::Label<"`)` expected here"> end;
-    MIETTE_LABELS(open, end)
+    std::vector<miette::LabeledSpan> labels() const { return {open, end}; }
 
     std::string message() const { return "the parenthesis is never closed"; }
 };
@@ -38,7 +39,7 @@ struct DivisionByZero {
     static constexpr std::string_view code = "calc::division_by_zero";
 
     miette::Label<"this is 0"> divisor;
-    MIETTE_LABELS(divisor)
+    std::vector<miette::LabeledSpan> labels() const { return {divisor}; }
 
     std::string message() const { return "division by zero"; }
 };
@@ -50,8 +51,10 @@ public:
     miette::Result<long> parse() {
         RESULT_TRY_ASSIGN(long value, sum());
         if (peek() != '\0') {
-            MIETTE_BAIL(code = "calc::trailing", labels = {miette::LabeledSpan::at({at_, text_.size() - at_}, "this")},
-                        "there is something after the expression");
+            return miette::Err(
+                miette::report({.code = "calc::trailing",
+                                .labels = {miette::LabeledSpan::at({at_, text_.size() - at_}, "this")}},
+                               "there is something after the expression"));
         }
         return miette::Ok(value);
     }

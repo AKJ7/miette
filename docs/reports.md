@@ -12,14 +12,19 @@ the parts of its diagnostic as members (`report.code()`, `report.labels()`, ...)
 - Any diagnostic converts: `return miette::Err(DivisionByZero{...})`.
 - `miette::report("port {} is taken", port)` has only a message, `miette::Report::msg(text)` the same for text
   that isn't a format string.
-- `MIETTE_REPORT(...)` takes the options of `MIETTE_DIAGNOSTIC`, or a diagnostic.
-- `MIETTE_BAIL(...)` returns such a report, and `MIETTE_ENSURE(condition, ...)` does unless the condition holds:
+- `miette::report({.code = "net::timeout", .help = "try again"}, "no answer from {}", host)` has other parts too. Name
+  those you need of `code`, `severity`, `help`, `url` and `labels`, in this order.
+- `miette::report(DivisionByZero{...})` is the conversion, but also records where it is.
+
+To return one, put it in `miette::Err`:
 
 ```cpp
-MIETTE_ENSURE(at != std::string_view::npos, code = "config::missing", "`{}` is missing", key);
+if (at == std::string_view::npos) {
+    return miette::Err(miette::report({.code = "config::missing"}, "`{}` is missing", key));
+}
 ```
 
-`report`, `Report::msg` and the macros record where they are, in `report.location()`. A converted diagnostic has no
+`report` and `Report::msg` record where they are, in `report.location()`. A converted diagnostic has no
 location, and `location().line()` is 0.
 
 ## Passing it on

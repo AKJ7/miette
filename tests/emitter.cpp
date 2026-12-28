@@ -181,6 +181,53 @@ TEST(Emitter, ShortLinesForRelatedDiagnostics) {
     EXPECT_EQ(out, "error: many\nm.txt:2:1: error: one\nerror: two\n");
 }
 
+/** @brief `outer`, related to it `middle`, and to that `inner`, which has a label and a fix. */
+Many nested(const std::string& inner_help = "") {
+    Many middle;
+    middle.src = miette::NamedSource("middle.txt", "ab\ncd\n");
+    middle.others.emplace_back(error("inner")
+                                   .with_code("in::ner")
+                                   .with_help(inner_help)
+                                   .with_label(LabeledSpan::underline({3, 1}))
+                                   .with_fix(miette::Fix("f").replace({3, 1}, "C")));
+    Many outer;
+    outer.others.emplace_back(std::move(middle));
+    return outer;
+}
+
+TEST(Emitter, FollowsRelatedDiagnosticsToTheEnd) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short));
+    emitter.emit(nested());
+    EXPECT_EQ(out, "error: many\nerror: many\nmiddle.txt:2:1: error[in::ner]: inner\n");
+    const std::vector<miette::SourceFixes> fixes = emitter.take_fixes();
+    ASSERT_EQ(fixes.size(), 1U);
+    EXPECT_EQ(fixes[0].source, "middle.txt");
+
+    std::string sarif;
+    Emitter sarif_emitter(to(sarif).format(Format::Sarif));
+    sarif_emitter.emit(nested());
+    EXPECT_TRUE(sarif_emitter.finish().is_err());
+    EXPECT_NE(sarif.find("\"uri\": \"middle.txt\""), std::string::npos) << sarif;
+    EXPECT_NE(sarif.find("\"text\": \"inner"), std::string::npos) << sarif;
+}
+
+/** @brief A diagnostic that is related to itself. */
+struct Circle {
+    [[nodiscard]] static std::string message() { return "round"; }
+    [[nodiscard]] std::vector<miette::DiagnosticRef> related() const { return {miette::DiagnosticRef(*this)}; }
+};
+
+TEST(Emitter, RelatedDiagnosticsInACircleEnd) {
+    for (const Format format : {Format::Short, Format::Sarif}) {
+        std::string out;
+        Emitter emitter(to(out).format(format));
+        emitter.emit(Circle());
+        EXPECT_TRUE(emitter.finish().is_err());
+        EXPECT_NE(out.find("round"), std::string::npos);
+    }
+}
+
 // --- SARIF --------------------------------------------------------------------------------------
 
 /** @brief Everything SARIF has a place for. */
@@ -228,7 +275,8 @@ TEST(Emitter, WritesSarifWithoutDiagnostics) {
     Emitter emitter(to(out).format(Format::Sarif));
     EXPECT_TRUE(emitter.finish().is_ok());
     EXPECT_EQ(out, R"({"$schema": "https://json.schemastore.org/sarif-2.1.0.json","version": "2.1.0","runs": [)"
-                   R"({"tool": {"driver": {"name": "miette","rules": []}},"columnKind": "unicodeCodePoints","results": []}]})"
+                   R"({"tool": {"driver": {"name": "miette","rules": []}},"columnKind": "unicodeCodePoints",)"
+                   R"("newlineSequences": ["\r\n","\n","\r"],"results": []}]})"
                    "\n");
 }
 
@@ -248,6 +296,23 @@ TEST(Emitter, SarifNamesFilesAsUris) {
     EXPECT_EQ(uri("<stdin>"), "%3Cstdin%3E");
     EXPECT_EQ(uri("a:b%.c"), "a%3Ab%25.c");
     EXPECT_EQ(uri("\u00e9.c"), "%C3%A9.c");
+}
+
+TEST(Emitter, SarifCountsEveryLineEnd) {
+    const auto start = [](const std::string& text, std::size_t offset) {
+        std::string out;
+        Emitter emitter(to(out).format(Format::Sarif));
+        emitter.emit(error("m").with_label(LabeledSpan::underline({offset, 1})).with_source_code(miette::NamedSource("a", text)));
+        EXPECT_TRUE(emitter.finish().is_err());
+        EXPECT_NE(out.find(R"("newlineSequences": ["\r\n","\n","\r"])"), std::string::npos);
+        const std::size_t from = out.find("\"startLine\"");
+        return out.substr(from, out.find(",\"endLine\"") - from);
+    };
+    EXPECT_EQ(start("a\rb\rcd\re", 5), R"("startLine": 3,"startColumn": 2)");
+    EXPECT_EQ(start("a\nb\ncd\ne", 5), R"("startLine": 3,"startColumn": 2)");
+    EXPECT_EQ(start("a\r\nb\r\ncd\r\ne", 7), R"("startLine": 3,"startColumn": 2)");
+    EXPECT_EQ(start("a\r\nb\r\ncd\r\ne", 5), R"("startLine": 2,"startColumn": 3)"); // the `\n` of a line end
+    EXPECT_EQ(start("a\rb\nc\r\nd", 7), R"("startLine": 4,"startColumn": 1)");
 }
 
 // --- fixes --------------------------------------------------------------------------------------
@@ -294,6 +359,27 @@ TEST(Emitter, StopsAfterTooManyErrors) {
     EXPECT_EQ(emitter.warnings(), 2U);
 }
 
+TEST(Emitter, TheSummarySaysThatTheLimitWasReached) {
+    std::string out;
+    Emitter emitter(to(out).format(Format::Short).max_errors(2));
+    const auto finish = [&](std::size_t errors, bool with_warning) {
+        for (std::size_t i = 0; i < errors; ++i) {
+            emitter.emit(error(std::to_string(i)));
+            if (with_warning && i == 0) {
+                emitter.emit(warning("w"));
+            }
+        }
+        out.clear();
+        const auto result = emitter.finish();
+        const auto* failure = result.is_err() ? result.error().downcast_ref<miette::EmittedErrors>() : nullptr;
+        EXPECT_TRUE(failure != nullptr && failure->reached_limit() == (errors >= 2));
+        return out;
+    };
+    EXPECT_EQ(finish(3, false), "error: stopped after 2 errors, the limit\n");
+    EXPECT_EQ(finish(1, false), "error: aborting due to 1 previous error\n"); // it starts anew
+    EXPECT_EQ(finish(2, true), "error: stopped after 2 errors, the limit; 1 warning emitted\n");
+}
+
 TEST(Emitter, LeavesOutDuplicates) {
     const auto emit_all = [](EmitterOpts options) {
         Emitter emitter(std::move(options).format(Format::Short));
@@ -309,6 +395,42 @@ TEST(Emitter, LeavesOutDuplicates) {
     std::string out;
     EXPECT_EQ(emit_all(to(out)), 6U);
     EXPECT_EQ(emit_all(to(out).deduplicate(false)), 7U);
+}
+
+/** @brief A diagnostic whose cause has a place. */
+struct Caused {
+    MietteDiagnostic cause;
+    [[nodiscard]] static std::string message() { return "caused"; }
+    [[nodiscard]] miette::DiagnosticRef diagnostic_source() const { return cause; }
+};
+
+TEST(Emitter, DiagnosticsThatDifferAreNoDuplicates) {
+    const auto are_two = [](miette::Report a, miette::Report b) {
+        std::string out;
+        Emitter emitter(to(out).format(Format::Short));
+        emitter.emit(std::move(a));
+        emitter.emit(std::move(b));
+        return emitter.errors() == 2;
+    };
+    const auto in_text = [](const std::string& text) {
+        return error("m").with_label(LabeledSpan::underline({0, 1})).with_source_code(text);
+    };
+    EXPECT_FALSE(are_two(in_text("ab"), in_text("ab"))); // two copies of a text
+    EXPECT_TRUE(are_two(in_text("ab"), in_text("ac")));
+
+    const MietteDiagnostic base = at("a.txt", 0, "m");
+    const miette::Fix fix = miette::Fix("f").insert(0, "x");
+    EXPECT_FALSE(are_two(base, base));
+    EXPECT_TRUE(are_two(base, MietteDiagnostic(base).with_help("h")));
+    EXPECT_TRUE(are_two(base, MietteDiagnostic(base).with_url("u")));
+    EXPECT_TRUE(are_two(base, MietteDiagnostic(base).with_fix(fix)));
+    EXPECT_TRUE(are_two(MietteDiagnostic(base).with_fix(fix),
+                        MietteDiagnostic(base).with_fix(miette::Fix("f").insert(0, "y"))));
+
+    EXPECT_FALSE(are_two(nested("h"), nested("h")));
+    EXPECT_TRUE(are_two(nested("h"), nested("i")));
+    EXPECT_FALSE(are_two(Caused{at("a.txt", 0, "m")}, Caused{at("a.txt", 0, "m")}));
+    EXPECT_TRUE(are_two(Caused{at("a.txt", 0, "m")}, Caused{at("a.txt", 1, "m")}));
 }
 
 TEST(Emitter, Sorts) {

@@ -30,7 +30,7 @@
  * - `exit_code()` returns an `int` or an optional one. A `static constexpr int exit_code` works too; a data member of
  *   each object doesn't, because it is usually the status of some other program.
  *
- * `MIETTE_CHECK_DIAGNOSTIC(T)` reports members with the wrong type.
+ * `static_assert(miette::check_diagnostic<T>())` reports members with the wrong type.
  */
 #pragma once
 
@@ -53,7 +53,6 @@
 #include "detail/parts.hpp"
 #include "fix.hpp"
 #include "labeled_span.hpp"
-#include "macros.hpp"
 #include "source_code.hpp"
 
 namespace miette {
@@ -697,6 +696,25 @@ consteval bool check_diagnostic() {
 #undef MIETTE_DETAIL_CAUSE_TYPES
 
 } // namespace detail
+
+/**
+ * @brief Checks at compile time that `T` is a diagnostic and that every member named like a part
+ * of one can be used as that part, with an error per member that can't.
+ *
+ * Only `message()` is required, so a mistake in another part could otherwise go unnoticed. (A
+ * misspelled name still does.) Use it after the type's definition:
+ *
+ * @code
+ * static_assert(miette::check_diagnostic<BadVersion>());
+ * @endcode
+ *
+ * @tparam T the type to check.
+ * @return true; a type with a mistake doesn't compile.
+ */
+template <class T>
+[[nodiscard]] consteval bool check_diagnostic() {
+    return detail::check_diagnostic<T>();
+}
 
 /**
  * @brief A base class for diagnostics that prefer virtual functions. Optional: nothing in the

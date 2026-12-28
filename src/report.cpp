@@ -99,6 +99,24 @@ private:
 };
 
 } // namespace
+
+Report make_report(std::string message, ReportOptions options, std::source_location location) {
+    MietteDiagnostic made(std::move(message));
+    if (options.code) {
+        made = std::move(made).with_code(*std::move(options.code));
+    }
+    if (options.severity) {
+        made = std::move(made).with_severity(*options.severity);
+    }
+    if (options.help) {
+        made = std::move(made).with_help(*std::move(options.help));
+    }
+    if (options.url) {
+        made = std::move(made).with_url(*std::move(options.url));
+    }
+    return {std::move(made).with_labels(std::move(options.labels)), location};
+}
+
 } // namespace detail
 
 // --- construction -------------------------------------------------------------------------------

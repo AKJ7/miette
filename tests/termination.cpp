@@ -30,8 +30,10 @@ const bool hook_is_set = miette::set_hook([](miette::DiagnosticRef) {
                          }).is_ok();
 
 miette::Report bad_version() {
-    return MIETTE_REPORT(code = "cx::bad", help = "quote it",
-                         labels = {miette::LabeledSpan::at(miette::SourceSpan(4, 3), "this")}, "bad version")
+    return miette::report({.code = "cx::bad",
+                           .help = "quote it",
+                           .labels = {miette::LabeledSpan::at(miette::SourceSpan(4, 3), "this")}},
+                          "bad version")
         .with_source_code(miette::NamedSource("cx.toml", "a = 1.0\n"));
 }
 
@@ -62,21 +64,21 @@ struct UsageError {
     static constexpr const char* help = "see --help";
     [[nodiscard]] static std::string message() { return "unknown flag"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(UsageError);
+static_assert(miette::check_diagnostic<UsageError>());
 
 struct ChildFailed {
     int status;
     [[nodiscard]] static std::string message() { return "the compiler failed"; }
     [[nodiscard]] std::optional<int> exit_code() const { return status > 0 ? std::optional(status) : std::nullopt; }
 };
-MIETTE_CHECK_DIAGNOSTIC(ChildFailed);
+static_assert(miette::check_diagnostic<ChildFailed>());
 
 /** @brief The status is that of another program, and not a part of the diagnostic. */
 struct Unrelated {
     int exit_code = 9;
     [[nodiscard]] static std::string message() { return "it exited"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(Unrelated);
+static_assert(miette::check_diagnostic<Unrelated>());
 
 struct WithBase final : miette::DiagnosticBase {
     [[nodiscard]] std::string message() const override { return "with a base"; }

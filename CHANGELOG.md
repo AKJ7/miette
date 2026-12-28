@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.0.0 - 2026-12-28
+
+### Removed
+
+- The macros, and `<miette/macros.hpp>`. Functions do the same:
+
+  | 1.0 | 2.0 |
+  | --- | --- |
+  | `MIETTE_CHECK_DIAGNOSTIC(T);` | `static_assert(miette::check_diagnostic<T>());` |
+  | `MIETTE_LABELS(a, b)` | `std::vector<miette::LabeledSpan> labels() const { return {a, b}; }` |
+  | `MIETTE_DIAGNOSTIC(code = "c", "bad {}", x)` | `miette::make_diagnostic("bad {}", x).with_code("c")` |
+  | `MIETTE_REPORT(code = "c", "bad {}", x)` | `miette::report({.code = "c"}, "bad {}", x)` |
+  | `MIETTE_BAIL(...);` | `return miette::Err(miette::report(...));` |
+  | `MIETTE_ENSURE(condition, ...);` | `if (!(condition)) { return miette::Err(miette::report(...)); }` |
+
+  For the macros of `result`, such as `RESULT_TRY`, after `import miette;`, include `<result/macros.hpp>`.
+
+### Added
+
+- `miette::report` with options, `report({.code = ..., .help = ...}, format, args...)`, and with a diagnostic, which records where
+  the report is made; `ReportOptions`; and `check_diagnostic<T>()`.
+- `EmittedErrors::reached_limit`.
+- Without `NDEBUG`, an assertion fails when the text that a `TextSource` borrows was changed after the source remembered its lines.
+
+### Changed
+
+- The summary of an `Emitter` says when `max_errors` was reached: `stopped after 20 errors, the limit`.
+- SARIF says which line ends are counted, in `newlineSequences`.
+
+### Fixed
+
+- `Emitter` left out diagnostics that weren't duplicates, and didn't count them: those in different sources without a name, and
+  those that differ only in the help, the URL, the fixes, the related diagnostics or the place of a cause.
+- `Format::Short`, `Format::Sarif` and `Emitter::take_fixes` include diagnostics that are related to a related one.
+- The lines and columns in SARIF are right in text where a `\r` alone ends lines.
+
 ## 1.0.0 - 2026-12-28
 
 ### Added

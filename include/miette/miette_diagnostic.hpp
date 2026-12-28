@@ -1,7 +1,6 @@
 /**
  * @file miette_diagnostic.hpp
- * @brief Diagnostics built on the spot: `MietteDiagnostic`, `make_diagnostic` and
- * `MIETTE_DIAGNOSTIC`.
+ * @brief Diagnostics built on the spot: `MietteDiagnostic` and `make_diagnostic`.
  */
 #pragma once
 
@@ -12,7 +11,6 @@
 #include <optional>
 #include <ranges>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -22,7 +20,6 @@
 #include "diagnostic.hpp"
 #include "fix.hpp"
 #include "labeled_span.hpp"
-#include "macros.hpp"
 #include "source_code.hpp"
 
 namespace miette {
@@ -226,106 +223,4 @@ template <class... Args>
     return MietteDiagnostic(std::format(format, std::forward<Args>(args)...));
 }
 
-namespace detail {
-
-/** @brief One `name = value` of `MIETTE_DIAGNOSTIC`. */
-class MIETTE_EXPORT DiagnosticOption {
-public:
-    /** @brief `with_code`, `with_help` or `with_url`. */
-    using Setter = MietteDiagnostic (MietteDiagnostic::*)(std::string) && noexcept;
-
-    /**
-     * @param setter the function that sets the part.
-     * @param text the part.
-     */
-    DiagnosticOption(Setter setter, std::string text) noexcept;
-    /** @param severity the severity to set. */
-    explicit DiagnosticOption(Severity severity) noexcept;
-    /** @param labels the labels to set. */
-    explicit DiagnosticOption(std::vector<LabeledSpan> labels) noexcept;
-
-    /** @brief `diagnostic` with this option set. */
-    [[nodiscard]] MietteDiagnostic apply(MietteDiagnostic diagnostic) &&;
-
-private:
-    Setter setter_ = nullptr;
-    std::string text_;
-    std::optional<Severity> severity_;
-    std::vector<LabeledSpan> labels_;
-};
-
-/** @brief The names `MIETTE_DIAGNOSTIC` takes. Assigning to one makes a `DiagnosticOption`. */
-namespace options {
-
-/** @brief `code`, `help` or `url`. */
-struct TextName {
-    DiagnosticOption::Setter setter;
-    DiagnosticOption operator=(std::string value) const noexcept { return {setter, std::move(value)}; } // NOLINT
-};
-/** @brief `severity`. */
-struct SeverityName {
-    DiagnosticOption operator=(Severity value) const noexcept { return DiagnosticOption(value); } // NOLINT
-};
-/** @brief `labels`. */
-struct LabelsName {
-    DiagnosticOption operator=(std::vector<LabeledSpan> value) const noexcept { // NOLINT
-        return DiagnosticOption(std::move(value));
-    }
-};
-
-inline constexpr TextName code{&MietteDiagnostic::with_code};
-inline constexpr TextName help{&MietteDiagnostic::with_help};
-inline constexpr TextName url{&MietteDiagnostic::with_url};
-inline constexpr SeverityName severity{};
-inline constexpr LabelsName labels{};
-
-} // namespace options
-
-/** @brief Uses the names, so an option that isn't given is no warning. */
-template <class... Names>
-constexpr void ignore_unused(const Names&...) noexcept {}
-
-/** @brief Whether `T` is one of the names, passed as an argument by mistake. */
-template <class T>
-inline constexpr bool is_option_name = std::is_same_v<T, options::TextName> || std::is_same_v<T, options::SeverityName> ||
-                                       std::is_same_v<T, options::LabelsName>;
-
-// One overload per number of options: the format string after them must be a parameter of its own,
-// for the compiler to check it.
-template <class... Args>
-[[nodiscard]] MietteDiagnostic build_diagnostic(std::format_string<Args...> format, Args&&... args) {
-    static_assert(!(is_option_name<std::remove_cvref_t<Args>> || ...),
-                  "MIETTE_DIAGNOSTIC: code, help, url, severity and labels are option names here, so a variable with "
-                  "that name can't be an argument; rename it, or use miette::make_diagnostic");
-    return make_diagnostic(format, std::forward<Args>(args)...);
-}
-template <class... Args>
-[[nodiscard]] MietteDiagnostic build_diagnostic(DiagnosticOption a, std::format_string<Args...> format, Args&&... args) {
-    return std::move(a).apply(build_diagnostic(format, std::forward<Args>(args)...));
-}
-template <class... Args>
-[[nodiscard]] MietteDiagnostic build_diagnostic(DiagnosticOption a, DiagnosticOption b,
-                                                std::format_string<Args...> format, Args&&... args) {
-    return std::move(b).apply(build_diagnostic(std::move(a), format, std::forward<Args>(args)...));
-}
-template <class... Args>
-[[nodiscard]] MietteDiagnostic build_diagnostic(DiagnosticOption a, DiagnosticOption b, DiagnosticOption c,
-                                                std::format_string<Args...> format, Args&&... args) {
-    return std::move(c).apply(build_diagnostic(std::move(a), std::move(b), format, std::forward<Args>(args)...));
-}
-template <class... Args>
-[[nodiscard]] MietteDiagnostic build_diagnostic(DiagnosticOption a, DiagnosticOption b, DiagnosticOption c,
-                                                DiagnosticOption d, std::format_string<Args...> format, Args&&... args) {
-    return std::move(d).apply(
-        build_diagnostic(std::move(a), std::move(b), std::move(c), format, std::forward<Args>(args)...));
-}
-template <class... Args>
-[[nodiscard]] MietteDiagnostic build_diagnostic(DiagnosticOption a, DiagnosticOption b, DiagnosticOption c,
-                                                DiagnosticOption d, DiagnosticOption e,
-                                                std::format_string<Args...> format, Args&&... args) {
-    return std::move(e).apply(
-        build_diagnostic(std::move(a), std::move(b), std::move(c), std::move(d), format, std::forward<Args>(args)...));
-}
-
-} // namespace detail
 } // namespace miette

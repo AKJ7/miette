@@ -39,7 +39,7 @@ struct CaseDiagnostic {
     [[nodiscard]] const CaseDiagnostic* diagnostic_source() const { return full_cause.get(); }
     [[nodiscard]] const CaseDiagnostic* source() const { return plain_cause ? plain_cause.get() : full_cause.get(); }
 };
-MIETTE_CHECK_DIAGNOSTIC(CaseDiagnostic);
+static_assert(miette::check_diagnostic<CaseDiagnostic>());
 
 /** @brief A diagnostic, and the options to render it with. */
 struct Case {

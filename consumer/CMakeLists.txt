@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.23)
 project(miette-consumer LANGUAGES CXX)
 
-find_package(miette 1.0 CONFIG REQUIRED)
+find_package(miette 2.0 CONFIG REQUIRED)
 
 add_executable(miette-consumer src/main.cpp)
 target_compile_features(miette-consumer PRIVATE cxx_std_23)

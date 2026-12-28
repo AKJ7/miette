@@ -247,7 +247,7 @@ constexpr bool is_labels() {
     }
 }
 
-/** @brief Satisfied by what `labels()` may return, and by the members `MIETTE_LABELS` takes. */
+/** @brief Satisfied by what `labels()` may return. */
 template <class V>
 concept label_values = is_labels<V>();
 
@@ -268,17 +268,6 @@ void append_labels(std::vector<LabeledSpan>& labels, V&& value) {
             append_labels(labels, std::forward<decltype(label)>(label));
         }
     }
-}
-
-/** @brief The labels in every one of `values`: what `MIETTE_LABELS` returns. */
-template <class... Vs>
-[[nodiscard]] std::vector<LabeledSpan> collect_labels(const Vs&... values) {
-    static_assert((label_values<const Vs&> && ...),
-                  "MIETTE_LABELS: every member must be a Label, a LabeledSpan or a SourceSpan, or an optional or a "
-                  "range of them");
-    std::vector<LabeledSpan> labels;
-    (append_labels(labels, values), ...);
-    return labels;
 }
 
 // --- fixes --------------------------------------------------------------------------------------

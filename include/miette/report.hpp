@@ -1,12 +1,14 @@
 /**
  * @file report.hpp
  * @brief `Report`, which owns a diagnostic of any type and is what functions return; `Result`; and
- * `report`, `MIETTE_REPORT`, `MIETTE_BAIL` and `MIETTE_ENSURE` to make one.
+ * `report` to make one.
  *
  * @code
  * miette::Result<Manifest> parse(std::string_view text) {
  *     RESULT_TRY_ASSIGN(auto table, parse_toml(text));        // any diagnostic becomes a Report
- *     MIETTE_ENSURE(table.has("package"), code = "manifest::no_package", "there is no [package]");
+ *     if (!table.has("package")) {
+ *         return miette::Err(miette::report({.code = "manifest::no_package"}, "there is no [package]"));
+ *     }
  *     return miette::Ok(Manifest(table));
  * }
  *
@@ -48,7 +50,6 @@
 #include "diagnostic.hpp"
 #include "fix.hpp"
 #include "labeled_span.hpp"
-#include "macros.hpp"
 #include "miette_diagnostic.hpp"
 #include "report_handler.hpp"
 #include "source_code.hpp"
@@ -500,18 +501,60 @@ Report report(detail::LocatedFormat<std::type_identity_t<Args>...> format, Args&
     return {MietteDiagnostic(std::format(format.format, std::forward<Args>(args)...)), format.location};
 }
 
-/** @brief What `MIETTE_REPORT` calls: `build_diagnostic`, which also takes a diagnostic as it is. */
-namespace detail::report_arguments {
+/**
+ * @brief The parts besides the message that `report` can set. Name those you need, in this order:
+ * `{.code = "net::timeout", .help = "try again"}`.
+ */
+struct ReportOptions {
+    /** @brief A unique code, such as `parse::eof`. */
+    std::optional<std::string> code = std::nullopt;
+    /** @brief The severity; reports are errors without one. */
+    std::optional<Severity> severity = std::nullopt;
+    /** @brief Advice. */
+    std::optional<std::string> help = std::nullopt;
+    /** @brief Where to read more. */
+    std::optional<std::string> url = std::nullopt;
+    /** @brief The labels, in the source code given to `with_source_code`. */
+    std::vector<LabeledSpan> labels = {};
+};
 
-using detail::build_diagnostic;
+namespace detail {
 
-template <class D>
-    requires reportable<std::remove_cvref_t<D>>
-[[nodiscard]] D&& build_diagnostic(D&& diagnostic) noexcept {
-    return std::forward<D>(diagnostic);
+/** @brief The report with these parts. */
+MIETTE_EXPORT Report make_report(std::string message, ReportOptions options, std::source_location location);
+
+} // namespace detail
+
+/**
+ * @brief A report with a formatted message and other parts: Rust's `miette!` with options.
+ *
+ * @code
+ * return miette::Err(miette::report({.code = "net::timeout", .help = "try again"}, "no answer from {}", host));
+ * @endcode
+ *
+ * @param options the other parts.
+ * @param format a `std::format` string, checked at compile time.
+ * @param args the values to format.
+ * @return the report, which knows the caller's location.
+ */
+template <class... Args>
+Report report(ReportOptions options, detail::LocatedFormat<std::type_identity_t<Args>...> format, Args&&... args) {
+    return detail::make_report(std::format(format.format, std::forward<Args>(args)...), std::move(options), format.location);
 }
 
-} // namespace detail::report_arguments
+/**
+ * @brief A report of a diagnostic, like the conversion, that also knows where it was made.
+ *
+ * @param diagnostic the diagnostic, copied or moved.
+ * @param location where the report is made.
+ * @return the report.
+ */
+template <class D>
+    requires detail::reportable<std::remove_cvref_t<D>>
+Report report(D&& diagnostic, std::source_location location = std::source_location::current()) {
+    return {std::forward<D>(diagnostic), location};
+}
+
 } // namespace miette
 
 #if RESULT_HAS_EXCEPTIONS

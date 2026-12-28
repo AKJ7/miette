@@ -18,15 +18,17 @@ struct BadVersion {
     static constexpr std::string_view help = "quote it: version = \"1.0\"";
 
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] static std::string message() { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 miette::Result<std::string> version_of(const std::string& manifest) {
     const std::size_t at = manifest.find("version = ");
-    MIETTE_ENSURE(at != std::string::npos, code = "consumer::no_version", "there is no version");
+    if (at == std::string::npos) {
+        return miette::Err(miette::report({.code = "consumer::no_version"}, "there is no version"));
+    }
     const std::size_t start = at + std::string_view("version = ").size();
     if (manifest[start] != '"') {
         return miette::Err(BadVersion{{start, manifest.find('\n', start) - start}});

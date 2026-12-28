@@ -1,0 +1,62 @@
+== labels
+[31mlint::use_after_move[0m
+
+  [31m×[0m `config` is used after it was moved
+   ╭─[[36;1;4mserver.cpp:1:19[0m]
+ [2m1[0m │ [35mvoid[0m start(Config config) {
+   · [35;1m                  ───┬──[0m
+   ·                      [35;1m╰── [35;1mdeclared here[0m[0m
+ [2m2[0m │     [35mauto[0m server = Server(std::move(config));
+   · [33;1m                         ────────┬────────[0m
+   ·                                  [33;1m╰── [33;1mmoved here[0m[0m
+ [2m3[0m │     log([32m"listening on {}"[0m, config.port);
+   · [32;1m                           ─────┬─────[0m
+   ·                                 [32;1m╰── [32;1mused here[0m[0m
+ [2m4[0m │ }
+   ╰────
+[36m  help: [0mread the port before the move, or ask the server for it
+
+== files
+[31mcall::arguments[0m
+
+  [31m×[0m `connect` takes 2 arguments, but 1 was given
+   ╭─[[36;1;4mmain.cpp:2:5[0m]
+ [2m1[0m │ [35mint[0m main() {
+ [2m2[0m │     connect([32m"localhost"[0m);
+   · [35;1m    ───┬───[0m
+   ·        [35;1m╰── [35;1m1 argument[0m[0m
+ [2m3[0m │ }
+   ├─[[36;1;4mnetwork.hpp:1:32[0m]
+ [2m1[0m │ [35mvoid[0m connect(std::string host, [35mint[0m port);
+   · [33;1m                               ────┬───[0m
+   ·                                    [33;1m╰── [33;1mthis one is missing[0m[0m
+   ╰────
+
+== fixes
+[33mmanifest::unknown_field[0m
+
+  [33m⚠[0m unknown field `standrad`
+   ╭─[[36;1;4mcx.toml:3:1[0m]
+ [2m2[0m │ [34mname[0m = [32m"demo"[0m
+ [2m3[0m │ [34mstandrad[0m = [33m20[0m
+   · [35;1m────┬───[0m
+   ·     [35;1m╰── [35;1mnot a field[0m[0m
+   ╰────
+[36m  fix: [0muse `standard`
+   [2m3[0m [31m-[0m standrad = 20
+   [2m3[0m [36m+[0m standard = 20
+
+== causes
+[31mconfig::port[0m
+
+  [31m×[0m the server didn't start
+[31m  ├─▶ [0mfailed to read the configuration
+[31m  ╰─▶ [0mport 80800 is out of range
+   ╭─[[36;1;4mserver.json:3:11[0m]
+ [2m2[0m │   [34m"host"[0m: [32m"localhost"[0m,
+ [2m3[0m │   [34m"port"[0m: [33m80800[0m
+   · [35;1m          ──┬──[0m
+   ·             [35;1m╰── [35;1mtoo large[0m[0m
+ [2m4[0m │ }
+   ╰────
+[36m  help: [0muse a port from 1 to 65535

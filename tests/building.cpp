@@ -1,8 +1,9 @@
-// MietteDiagnostic, MIETTE_DIAGNOSTIC, and diagnostic types with data members and labels.
+// MietteDiagnostic, make_diagnostic, and diagnostic types with data members and labels.
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <format>
 #include <list>
 #include <memory>
 #include <optional>
@@ -26,11 +27,11 @@ struct BadVersion {
 
     miette::NamedSource src;
     Label<"this is a number"> span;
-    MIETTE_LABELS(span);
+    [[nodiscard]] std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] std::string message() const { return "the version must be a string"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(BadVersion);
+static_assert(miette::check_diagnostic<BadVersion>());
 
 struct ManyLabels {
     Label<"first"> first;
@@ -39,23 +40,26 @@ struct ManyLabels {
     miette::SourceSpan span;
     LabeledSpan primary = LabeledSpan::new_primary_with_span("primary", {8, 1});
     std::vector<Label<"each">> each;
-    MIETTE_LABELS(first, maybe, plain, span, primary, each)
+    [[nodiscard]] std::vector<LabeledSpan> labels() const {
+        std::vector<LabeledSpan> all{first, plain, LabeledSpan::underline(span), primary};
+        if (maybe) {
+            all.insert(all.begin() + 1, *maybe);
+        }
+        all.insert(all.end(), each.begin(), each.end());
+        return all;
+    }
 
     [[nodiscard]] std::string message() const { return "many"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(ManyLabels);
+static_assert(miette::check_diagnostic<ManyLabels>());
 
-/** @brief The macro inside a class whose members have the names of the options. */
-class Parser {
-public:
-    [[nodiscard]] MietteDiagnostic fail() const {
-        return MIETTE_DIAGNOSTIC(code = "parser::fail", help = "try again", "failed at {}", position_);
-    }
-    [[nodiscard]] int code() const { return position_; }
+/** @brief `labels()` returns a `V`. */
+template <class V>
+struct LabelsOf {
+    V value;
 
-private:
-    int position_ = 7;
-    [[maybe_unused]] int help = 0;
+    [[nodiscard]] const V& labels() const { return value; }
+    [[nodiscard]] static std::string message() { return "labels"; }
 };
 
 /** @brief The parts of two diagnostics are the same. */
@@ -135,49 +139,11 @@ TEST(MietteDiagnostic, SourceCodeAndEquality) {
     EXPECT_EQ(MietteDiagnostic("m").with_source_code("text").source_code()->read_span({1, 2}, 0, 0).unwrap()->data(), "ex");
 }
 
-// --- make_diagnostic and MIETTE_DIAGNOSTIC ------------------------------------------------------
+// --- make_diagnostic ----------------------------------------------------------------------------
 
 TEST(MakeDiagnostic, FormatsTheMessage) {
     EXPECT_EQ(miette::make_diagnostic("unexpected end after `{}`", "key"), MietteDiagnostic("unexpected end after `key`"));
     EXPECT_EQ(miette::make_diagnostic("plain").with_code("c"), MietteDiagnostic("plain").with_code("c"));
-}
-
-TEST(DiagnosticMacro, NoOptions) {
-    const std::string key = "k";
-    EXPECT_EQ(MIETTE_DIAGNOSTIC("plain"), MietteDiagnostic("plain"));
-    EXPECT_EQ(MIETTE_DIAGNOSTIC("after `{}` {}", key, 1 + 1), MietteDiagnostic("after `k` 2"));
-}
-
-TEST(DiagnosticMacro, EveryOption) {
-    const LabeledSpan a = LabeledSpan::at_offset(3, "a");
-    const LabeledSpan b = LabeledSpan::underline({1, 2});
-    const auto expected = MietteDiagnostic("message 1")
-                              .with_code("code")
-                              .with_help("help 1")
-                              .with_url("url")
-                              .with_severity(Severity::Warning)
-                              .with_labels({a, b});
-    const auto d = MIETTE_DIAGNOSTIC(code = "code", help = std::format("help {}", 1), url = "url", labels = {a, b},
-                                     severity = Severity::Warning, "message {}", 1);
-    EXPECT_EQ(d, expected);
-    // In any order, and any number of them.
-    EXPECT_EQ(MIETTE_DIAGNOSTIC(severity = Severity::Advice, "m").severity(), Severity::Advice);
-    EXPECT_EQ(MIETTE_DIAGNOSTIC(labels = {a}, code = "c", "m"), MietteDiagnostic("m").with_code("c").with_label(a));
-    EXPECT_EQ(MIETTE_DIAGNOSTIC(url = "u", help = "h", code = "c", "m"),
-              MietteDiagnostic("m").with_code("c").with_help("h").with_url("u"));
-    EXPECT_EQ(MIETTE_DIAGNOSTIC(url = "u", help = "h", code = "c", severity = Severity::Error, "m"),
-              MietteDiagnostic("m").with_code("c").with_help("h").with_url("u").with_severity(Severity::Error));
-}
-
-TEST(DiagnosticMacro, NextToMembersWithTheOptionsNames) {
-    EXPECT_EQ(Parser().fail(), MietteDiagnostic("failed at 7").with_code("parser::fail").with_help("try again"));
-}
-
-TEST(DiagnosticMacro, NextToVariablesWithTheOptionsNames) {
-    const int code = 3;
-    const std::string labels = "unused by the macro";
-    EXPECT_EQ(MIETTE_DIAGNOSTIC(code = "c", "m"), MietteDiagnostic("m").with_code("c"));
-    EXPECT_EQ(miette::make_diagnostic("exit {}{}", code, labels.size()), MietteDiagnostic("exit 319"));
 }
 
 // --- types with data members and labels ---------------------------------------------------------
@@ -215,4 +181,17 @@ TEST(UserTypes, EveryKindOfLabelMember) {
     expected.push_back(LabeledSpan::at({5, 1}, "each"));
     expected.push_back(LabeledSpan::at({6, 1}, "each"));
     EXPECT_EQ(DiagnosticRef(d).labels(), expected);
+}
+
+TEST(UserTypes, EveryKindOfLabelsFunction) {
+    const LabeledSpan a = LabeledSpan::at({1, 1}, "a");
+    using A = Label<"a">;
+    EXPECT_EQ(DiagnosticRef(LabelsOf<A>{{1, 1}}).labels(), std::vector{a});
+    EXPECT_EQ(DiagnosticRef(LabelsOf<std::optional<A>>{A(1, 1)}).labels(), std::vector{a});
+    EXPECT_TRUE(DiagnosticRef(LabelsOf<std::optional<A>>{std::nullopt}).labels().empty());
+    EXPECT_EQ(DiagnosticRef(LabelsOf<std::vector<A>>{{A(1, 1), A(1, 1)}}).labels(), (std::vector{a, a}));
+    EXPECT_EQ(DiagnosticRef(LabelsOf<std::vector<std::optional<A>>>{{std::nullopt, A(1, 1)}}).labels(), std::vector{a});
+    EXPECT_EQ(DiagnosticRef(LabelsOf<std::vector<std::vector<LabeledSpan>>>{{{a}, {}, {a}}}).labels(), (std::vector{a, a}));
+    EXPECT_EQ(DiagnosticRef(LabelsOf<std::vector<miette::SourceSpan>>{{{3, 1}}}).labels(),
+              std::vector{LabeledSpan::underline({3, 1})});
 }

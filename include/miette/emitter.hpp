@@ -99,19 +99,27 @@ public:
     /**
      * @param errors the errors that were emitted.
      * @param warnings the warnings that were emitted.
+     * @param reached_limit whether there were `max_errors` errors.
      */
-    EmittedErrors(std::size_t errors, std::size_t warnings) noexcept : errors_(errors), warnings_(warnings) {}
+    EmittedErrors(std::size_t errors, std::size_t warnings, bool reached_limit = false) noexcept
+        : errors_(errors), warnings_(warnings), reached_limit_(reached_limit) {}
 
-    /** @brief For example `aborting due to 1 previous error; 2 warnings emitted`. */
+    /**
+     * @brief For example `aborting due to 1 previous error; 2 warnings emitted`, or `stopped after 20 errors, the limit` when
+     * there may be more.
+     */
     [[nodiscard]] std::string message() const;
     /** @brief The errors that were emitted. It is 0 when warnings were denied. */
     [[nodiscard]] std::size_t errors() const noexcept { return errors_; }
     /** @brief The warnings that were emitted. */
     [[nodiscard]] std::size_t warnings() const noexcept { return warnings_; }
+    /** @brief Whether there were `max_errors` errors, so that there may be more that weren't emitted. */
+    [[nodiscard]] bool reached_limit() const noexcept { return reached_limit_; }
 
 private:
     std::size_t errors_;
     std::size_t warnings_;
+    bool reached_limit_;
 };
 
 /** @brief The fixes for one source: what `Emitter::take_fixes` returns. */

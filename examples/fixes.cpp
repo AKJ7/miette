@@ -21,14 +21,14 @@ struct UnknownField {
 
     miette::NamedSource src;
     miette::Label<"unknown field"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     std::string message() const { return "unknown field `" + field + "`"; }
     std::vector<miette::Fix> fixes() const {
         return {miette::Fix("use `" + similar + "`").replace(span, similar)};
     }
 };
-MIETTE_CHECK_DIAGNOSTIC(UnknownField);
+static_assert(miette::check_diagnostic<UnknownField>());
 
 const std::string text = "name = \"demo\"\nstandrad = 20\nversion = 1.0\n";
 const miette::NamedSource source("cx.toml", text);
@@ -39,13 +39,14 @@ void check(miette::Emitter& emitter) {
     emitter.emit(UnknownField{"standrad", "standard", source, {field, 8}});
 
     const std::size_t version = text.find("1.0");
-    emitter.emit(MIETTE_DIAGNOSTIC("the version must be a string")
+    emitter.emit(miette::make_diagnostic("the version must be a string")
                      .with_source_code(source)
                      .with_label(miette::LabeledSpan::at({version, 3}, "this is a number"))
                      .with_fix(miette::Fix("quote it").insert(version, "\"").insert(version + 3, "\"")));
 
     // Only a guess: it is shown, but not applied without being asked for.
-    emitter.emit(MIETTE_DIAGNOSTIC(severity = miette::Severity::Warning, "the name is that of an example")
+    emitter.emit(miette::make_diagnostic("the name is that of an example")
+                     .with_severity(miette::Severity::Warning)
                      .with_source_code(source)
                      .with_label(miette::LabeledSpan::at({8, 4}, "here"))
                      .with_fix(miette::Fix("remove the line").remove({0, 14}).maybe_incorrect()));

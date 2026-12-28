@@ -11,7 +11,7 @@
  *
  *     miette::NamedSource src;
  *     miette::Label<"this is a number"> span;
- *     MIETTE_LABELS(span)
+ *     std::vector<miette::LabeledSpan> labels() const { return {span}; }
  *
  *     std::string message() const { return "the version must be a string"; }
  * };
@@ -37,7 +37,6 @@
 #include "interop.hpp"
 #include "json.hpp"
 #include "labeled_span.hpp"
-#include "macros.hpp"
 #include "miette_diagnostic.hpp"
 #include "narratable.hpp"
 #include "report.hpp"

@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 #include <miette/miette.hpp>
 
@@ -22,11 +23,11 @@ struct NotANumber {
 
     miette::NamedSource src;
     miette::Label<"this"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     std::string message() const { return "only numbers can be added"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(NotANumber);
+static_assert(miette::check_diagnostic<NotANumber>());
 
 miette::Result<int> sum(const std::string& text) {
     int total = 0;

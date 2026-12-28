@@ -1,6 +1,6 @@
 /**
  * @file miette_diagnostic.cpp
- * @brief `MietteDiagnostic`, and the options of `MIETTE_DIAGNOSTIC`.
+ * @brief `MietteDiagnostic`.
  */
 #include <miette/miette_diagnostic.hpp>
 
@@ -81,24 +81,4 @@ const std::vector<LabeledSpan>& MietteDiagnostic::labels() const noexcept { retu
 const std::vector<Fix>& MietteDiagnostic::fixes() const noexcept { return fixes_; }
 const SourceCode* MietteDiagnostic::source_code() const noexcept { return source_.get(); }
 
-namespace detail {
-
-// --- MIETTE_DIAGNOSTIC --------------------------------------------------------------------------
-
-DiagnosticOption::DiagnosticOption(Setter setter, std::string text) noexcept : setter_(setter), text_(std::move(text)) {}
-DiagnosticOption::DiagnosticOption(Severity severity) noexcept : severity_(severity) {}
-DiagnosticOption::DiagnosticOption(std::vector<LabeledSpan> labels) noexcept : labels_(std::move(labels)) {}
-
-MietteDiagnostic DiagnosticOption::apply(MietteDiagnostic diagnostic) && {
-    // An option is one of three kinds: a text and where it goes, a severity, or else labels.
-    if (setter_ != nullptr) {
-        return (std::move(diagnostic).*setter_)(std::move(text_));
-    }
-    if (severity_) {
-        return std::move(diagnostic).with_severity(*severity_);
-    }
-    return std::move(diagnostic).with_labels(std::move(labels_));
-}
-
-} // namespace detail
 } // namespace miette

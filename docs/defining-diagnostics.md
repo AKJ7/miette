@@ -49,17 +49,17 @@ struct UnknownKey {
         return similar ? std::optional("did you mean `" + *similar + "`?") : std::nullopt;
     }
 };
-MIETTE_CHECK_DIAGNOSTIC(UnknownKey);
+static_assert(miette::check_diagnostic<UnknownKey>());
 ```
 
-Only the message is required, so a mistake in another part could go unnoticed. `MIETTE_CHECK_DIAGNOSTIC`
+Only the message is required, so a mistake in another part could go unnoticed. `check_diagnostic`
 makes a part with an unusable type, or a function that isn't `const`, a compile error that says what is
 wrong. It can't find a misspelled name.
 
 ## Parts that are always the same
 
 These can be `static constexpr` data members. A label whose text is always the same is a
-`miette::Label<"text">`: a span that knows its text. `MIETTE_LABELS` lists the members that are labels:
+`miette::Label<"text">`: a span that knows its text. It converts to a `LabeledSpan`, so `labels()` only has to list them:
 
 ```cpp
 struct DuplicateKey {
@@ -70,11 +70,11 @@ struct DuplicateKey {
     miette::NamedSource src;
     miette::Label<"first set here"> first;
     miette::Label<"and again here"> second;
-    MIETTE_LABELS(first, second)
+    std::vector<miette::LabeledSpan> labels() const { return {first, second}; }
 
     std::string message() const { return "`" + key + "` is set twice"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(DuplicateKey);
+static_assert(miette::check_diagnostic<DuplicateKey>());
 ```
 
 ```text
@@ -92,12 +92,12 @@ config::duplicate_key (https://example.org/errors/duplicate_key)
    ╰────
 ```
 
-The type stays an aggregate, so it can be made with braces. `MIETTE_LABELS` also takes a `SourceSpan` (a
-label without a text), a `LabeledSpan`, and an optional or a range of any of them.
+The type stays an aggregate, so it can be made with braces. For a label without a text, use
+`miette::Label<>`, or `miette::LabeledSpan::underline(span)` for a `SourceSpan`.
 
 ## Labels made at run time
 
-When the text of a label depends on the values, write `labels()` yourself:
+When the text of a label depends on the values, `labels()` can put it together:
 
 ```cpp
 std::string message() const { return "wrong type"; }
@@ -123,7 +123,10 @@ const miette::NamedSource borrowed("main.rs", std::string_view(text));
 const auto offset = miette::SourceOffset::from_location(text, 2, 13);
 ```
 
-A string literal is borrowed too. Copies of a source share its text, so many diagnostics can have the same
+A string literal is borrowed too. Borrowed text mustn't change while a source has it, because the source remembers where the lines
+of a long text start. A debug build of the library stops with an assertion when it did; make a new source for the new text.
+
+Copies of a source share its text, so many diagnostics can have the same
 one. For text that isn't in memory, derive from `miette::SourceCode`: `examples/source_code.cpp` does.
 
 ## Labels in several files
@@ -133,7 +136,7 @@ A label is in the diagnostic's source code. `in` puts it in another one, such as
 ```cpp
 const miette::SourceSpan call(17, 7);
 const miette::SourceSpan declaration(5, 7);
-example::print(MIETTE_DIAGNOSTIC("`connect` takes 2 arguments, but 1 was given")
+example::print(miette::make_diagnostic("`connect` takes 2 arguments, but 1 was given")
                    .with_source_code(program)
                    .with_label(miette::LabeledSpan::at(call, "1 argument"))
                    .and_label(miette::LabeledSpan::at(declaration, "declared here").in(header)));
@@ -186,7 +189,7 @@ A `Fix` has one or more edits, made with `replace`, `insert` and `remove`, which
 source code. A `MietteDiagnostic` has `with_fix` and `and_fix`:
 
 ```cpp
-emitter.emit(MIETTE_DIAGNOSTIC("the version must be a string")
+emitter.emit(miette::make_diagnostic("the version must be a string")
                  .with_source_code(source)
                  .with_label(miette::LabeledSpan::at({version, 3}, "this is a number"))
                  .with_fix(miette::Fix("quote it").insert(version, "\"").insert(version + 3, "\"")));
@@ -262,16 +265,15 @@ public:
 
 ## Without a type
 
-`MIETTE_DIAGNOSTIC` takes the options `code`, `help`, `url`, `severity` and `labels`, then a format string that is
-checked at compile time:
+`make_diagnostic` takes a format string that is checked at compile time. The other parts are set with functions:
 
 ```cpp
-const auto eof = MIETTE_DIAGNOSTIC(code = "parse::eof", help = "add a `]`",
-                                   "unexpected end of input after `{}`", key);
+const auto eof = miette::make_diagnostic("unexpected end of input after `{}`", key)
+                 .with_code("parse::eof")
+                 .with_help("add a `]`");
 ```
 
-Inside the macro those five names are the options, so a variable called `code` can't be an argument. The
-functions don't have that limit, and can also set the source code:
+`MietteDiagnostic` is the same with a message that isn't a format string. This one has source code and a label too:
 
 ```cpp
 const auto built = miette::MietteDiagnostic("the port is out of range")
@@ -281,8 +283,6 @@ const auto built = miette::MietteDiagnostic("the port is out of range")
                        .with_source_code(source)
                        .with_label(miette::LabeledSpan::at({7, 2}, "this one"));
 ```
-
-`make_diagnostic("bad {}", x)` is `MietteDiagnostic` with a formatted message.
 
 ## Annotations
 

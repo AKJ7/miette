@@ -4,14 +4,10 @@
 // cx, copy both into your package's src/; they aren't in the src/ of their packages, so code that only includes
 // the headers never needs module support). It exports the module `result` too.
 //
-// Macros can't be exported, so include <miette/macros.hpp> after the import for MIETTE_LABELS, MIETTE_REPORT and the
-// others, and for RESULT_TRY. What the macros use of the standard library has to be included before it:
-//
-//     #include <source_location> // MIETTE_REPORT, MIETTE_BAIL, MIETTE_ENSURE
-//     #include <vector>          // MIETTE_LABELS
+// Macros can't be exported, so for those of `result`, such as RESULT_TRY, include its header after the import:
 //
 //     import miette;
-//     #include <miette/macros.hpp>
+//     #include <result/macros.hpp>
 //
 // <miette/backtrace.hpp>, <miette/derive.hpp> and <miette/testing.hpp>, which a program asks for on their own, aren't in
 // the module.
@@ -43,6 +39,7 @@ using miette::SpanContents;
 using miette::TextSource;
 
 // diagnostic.hpp and miette_diagnostic.hpp
+using miette::check_diagnostic;
 using miette::diagnostic;
 using miette::diagnostic_traits;
 using miette::DiagnosticBase;
@@ -70,6 +67,7 @@ using miette::IntoDiagnostic;
 using miette::Ok;
 using miette::Report;
 using miette::report;
+using miette::ReportOptions;
 using miette::Result;
 using miette::wrap_err;
 using miette::wrap_err_with;
@@ -131,24 +129,6 @@ using miette::SourceFixes;
 using miette::operator<<;
 
 } // namespace miette
-
-// What the macros of <miette/macros.hpp> name.
-export namespace miette::detail {
-using miette::detail::build_diagnostic;
-using miette::detail::check_diagnostic;
-using miette::detail::collect_labels;
-using miette::detail::ignore_unused;
-} // namespace miette::detail
-export namespace miette::detail::options {
-using miette::detail::options::code;
-using miette::detail::options::help;
-using miette::detail::options::labels;
-using miette::detail::options::severity;
-using miette::detail::options::url;
-} // namespace miette::detail::options
-export namespace miette::detail::report_arguments {
-using miette::detail::report_arguments::build_diagnostic;
-} // namespace miette::detail::report_arguments
 
 // The headers specialize templates of the standard library and of `result` in the global module fragment above. A
 // compiler may drop declarations there that the module itself never names, so these aliases name each one, which

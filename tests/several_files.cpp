@@ -155,12 +155,16 @@ struct Duplicate {
     NamedSource src;
     miette::Label<"first"> first;
     std::vector<LabeledSpan> others;
-    MIETTE_LABELS(first, others)
+    [[nodiscard]] std::vector<LabeledSpan> labels() const {
+        std::vector<LabeledSpan> all{first};
+        all.insert(all.end(), others.begin(), others.end());
+        return all;
+    }
     [[nodiscard]] static std::string message() { return "twice"; }
 };
-MIETTE_CHECK_DIAGNOSTIC(Duplicate);
+static_assert(miette::check_diagnostic<Duplicate>());
 
-TEST(SeveralFiles, InMietteLabelsAndReports) {
+TEST(SeveralFiles, InUserTypesAndReports) {
     const Duplicate d{program, {35, 7}, {declaration().in(header)}};
     ASSERT_EQ(d.labels().size(), 2U);
     EXPECT_NE(graphical(miette::Report(d).wrap_err("w")).find("├─[a.hpp:3:6]"), std::string::npos);

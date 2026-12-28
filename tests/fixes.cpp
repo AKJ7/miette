@@ -134,7 +134,7 @@ TEST(Fixes, StayInAReport) {
     const auto report = miette::Report(FromBase()).wrap_err("w").with_source_code(std::string("text"));
     ASSERT_EQ(report.fixes().size(), 1U);
     EXPECT_EQ(report.fixes().front().message(), "f");
-    EXPECT_TRUE(MIETTE_DIAGNOSTIC("m").fixes().empty());
+    EXPECT_TRUE(miette::make_diagnostic("m").fixes().empty());
 }
 
 // --- drawing ------------------------------------------------------------------------------------
@@ -154,13 +154,13 @@ std::string drawn(const std::string& source, std::vector<Fix> fixes,
 struct UnknownField {
     miette::NamedSource src;
     miette::Label<"unknown field"> span;
-    MIETTE_LABELS(span)
+    [[nodiscard]] std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] static std::string message() { return "unknown field `standrad`"; }
     [[nodiscard]] static std::string_view help() { return "the fields are listed in the manual"; }
     [[nodiscard]] std::vector<Fix> fixes() const { return {Fix("use `standard`").replace(span, "standard")}; }
 };
-MIETTE_CHECK_DIAGNOSTIC(UnknownField);
+static_assert(miette::check_diagnostic<UnknownField>());
 
 TEST(DrawnFixes, AreAfterTheHelp) {
     const std::string text = "[package]\nname = \"x\"\nstandrad = 20\n";

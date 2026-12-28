@@ -1,8 +1,9 @@
-// Report: ownership, wrapping, downcasts, chains and the macros.
+// Report: ownership, wrapping, downcasts, chains and making one.
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <format>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -203,42 +204,40 @@ TEST(MakeReport, Formats) {
     EXPECT_EQ(report.location().line(), __LINE__ - 2);
 }
 
-TEST(MakeReport, MacroTakesOptions) {
-    const Report report = MIETTE_REPORT(code = "net::timeout", severity = Severity::Warning, "no answer from {}", "x");
+TEST(MakeReport, TakesOptions) {
+    const Report report = miette::report({.code = "net::timeout", .severity = Severity::Warning}, "no answer from {}", "x");
     EXPECT_EQ(report.location().line(), __LINE__ - 1);
     EXPECT_EQ(report.message(), "no answer from x");
     EXPECT_EQ(report.code(), "net::timeout");
     EXPECT_EQ(report.severity(), Severity::Warning);
 }
 
-TEST(MakeReport, MacroTakesADiagnostic) {
+TEST(MakeReport, TakesEveryOption) {
+    const miette::LabeledSpan label = miette::LabeledSpan::at_offset(3, "a");
+    // Variables with the names of the options can be arguments.
+    const std::string code = "c";
+    const Report report = miette::report({.code = code,
+                                          .severity = Severity::Advice,
+                                          .help = std::format("help {}", 1),
+                                          .url = "u",
+                                          .labels = {label}},
+                                         "exit {}", code);
+    EXPECT_EQ(*report.downcast_ref<MietteDiagnostic>(), MietteDiagnostic("exit c")
+                                                            .with_code("c")
+                                                            .with_severity(Severity::Advice)
+                                                            .with_help("help 1")
+                                                            .with_url("u")
+                                                            .with_label(label));
+    EXPECT_EQ(*miette::report({}, "m").downcast_ref<MietteDiagnostic>(), MietteDiagnostic("m"));
+}
+
+TEST(MakeReport, TakesADiagnostic) {
     OnlyMessage named{"named"};
-    EXPECT_TRUE(MIETTE_REPORT(bad_version()).is<BadVersion>());
-    EXPECT_EQ(MIETTE_REPORT(named).message(), "named");
+    const Report report = miette::report(bad_version());
+    EXPECT_EQ(report.location().line(), __LINE__ - 1);
+    EXPECT_TRUE(report.is<BadVersion>());
+    EXPECT_EQ(miette::report(named).message(), "named");
     EXPECT_EQ(named.text, "named"); // copied
-}
-
-miette::Result<int> half(int number) {
-    MIETTE_ENSURE(number % 2 == 0, code = "math::odd", "{} is odd", number);
-    if (number < 0) {
-        MIETTE_BAIL("{} is negative", number);
-    }
-    return miette::Ok(number / 2);
-}
-
-miette::Result<> check(bool ok) {
-    MIETTE_ENSURE(ok, OnlyMessage{"not ok"});
-    return miette::Ok();
-}
-
-TEST(MakeReport, BailAndEnsureReturn) {
-    EXPECT_EQ(half(4).unwrap(), 2);
-    EXPECT_EQ(half(3).error().code(), "math::odd");
-    EXPECT_EQ(half(3).error().message(), "3 is odd");
-    EXPECT_EQ(half(-2).error().message(), "-2 is negative");
-    EXPECT_STRNE(half(-2).error().location().file_name(), "");
-    EXPECT_TRUE(check(true).is_ok());
-    EXPECT_TRUE(check(false).error().is<OnlyMessage>());
 }
 
 } // namespace

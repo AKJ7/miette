@@ -78,17 +78,23 @@ struct LineColumn {
     std::size_t column;
 };
 
-/** @brief The place of an offset in the contents, which begin with whole lines. */
+/** @brief The place of an offset in the contents, which begin with whole lines. Lines end where `SpanContents::line` counts. */
 LineColumn place_in(const SpanContents& contents, std::size_t offset) {
     const std::string_view data = contents.data();
-    const std::string_view before = data.substr(0, saturating_sub(offset, contents.span().offset()));
-    const std::size_t newline = before.rfind('\n');
-    const std::size_t line_start = newline == std::string_view::npos ? 0 : newline + 1;
-    std::size_t column = line_start == 0 ? contents.column() : 0;
-    for (std::size_t i = line_start; i < before.size(); ++column) {
-        i += unicode::decode(before, i).size;
+    const std::size_t size = std::min(data.size(), saturating_sub(offset, contents.span().offset()));
+    LineColumn place{contents.line() + 1, contents.column() + 1};
+    for (std::size_t i = 0; i < size;) {
+        // The `\r` of a `\r\n` is the last character of its line.
+        if (data[i] == '\n' || (data[i] == '\r' && !data.substr(i + 1).starts_with('\n'))) {
+            ++place.line;
+            place.column = 1;
+            ++i;
+        } else {
+            ++place.column;
+            i += unicode::decode(data.substr(0, size), i).size;
+        }
     }
-    return {contents.line() + 1 + static_cast<std::size_t>(std::ranges::count(before, '\n')), column + 1};
+    return place;
 }
 
 /** @brief The JSON object of a region, or nothing when it isn't in the source. */
@@ -256,6 +262,19 @@ std::string fixes_of(DiagnosticRef d, const SourceCode* source) {
     return out;
 }
 
+/** @brief Calls `f` with every diagnostic related to `d`, also through others, and the source of its labels. */
+template <class F>
+void for_all_related(const Level& level, DiagnosticRef d, const SourceCode* source, const F& f) {
+    d.for_each_related([&](DiagnosticRef related) {
+        if (level.admits(related)) {
+            const SourceCode* own = related.source_code();
+            const SourceCode* in = own != nullptr ? own : source;
+            f(related, in);
+            for_all_related(Level(related, level), related, in, f);
+        }
+    });
+}
+
 /** @brief Appends the JSON object of a result. */
 void append_result(std::string& out, DiagnosticRef d, Rules& rules) {
     const SourceCode* source = d.source_code();
@@ -288,9 +307,8 @@ void append_result(std::string& out, DiagnosticRef d, Rules& rules) {
             }
         }
     }
-    d.for_each_related([&](DiagnosticRef other) {
-        const SourceCode* own = other.source_code();
-        add(Labels(other, own != nullptr ? own : source).place(), text_of(other));
+    for_all_related(Level(d), d, source, [&](DiagnosticRef other, const SourceCode* other_source) {
+        add(Labels(other, other_source).place(), text_of(other));
     });
     if (!related.empty()) {
         out += ",\"relatedLocations\": [" + related + ']';
@@ -318,7 +336,7 @@ std::string sarif_document(std::string_view tool, std::string_view version, std:
     }
     out += "\"rules\": ";
     rules.append_to(out);
-    out += "}},\"columnKind\": \"unicodeCodePoints\",\"results\": [" + results + "]}]}";
+    out += "}},\"columnKind\": \"unicodeCodePoints\",\"newlineSequences\": [\"\\r\\n\",\"\\n\",\"\\r\"],\"results\": [" + results + "]}]}";
     return unicode::to_valid(out);
 }
 
