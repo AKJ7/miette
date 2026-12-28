@@ -59,7 +59,7 @@ wrong. It can't find a misspelled name.
 ## Parts that are always the same
 
 These can be `static constexpr` data members. A label whose text is always the same is a
-`miette::Label<"text">`: a span that knows its text. `MIETTE_LABELS` lists the members that are labels:
+`miette::Label<"text">`: a span that knows its text. It converts to a `LabeledSpan`, so `labels()` only has to list them:
 
 ```cpp
 struct DuplicateKey {
@@ -70,7 +70,7 @@ struct DuplicateKey {
     miette::NamedSource src;
     miette::Label<"first set here"> first;
     miette::Label<"and again here"> second;
-    MIETTE_LABELS(first, second)
+    std::vector<miette::LabeledSpan> labels() const { return {first, second}; }
 
     std::string message() const { return "`" + key + "` is set twice"; }
 };
@@ -92,12 +92,12 @@ config::duplicate_key (https://example.org/errors/duplicate_key)
    ╰────
 ```
 
-The type stays an aggregate, so it can be made with braces. `MIETTE_LABELS` also takes a `SourceSpan` (a
-label without a text), a `LabeledSpan`, and an optional or a range of any of them.
+The type stays an aggregate, so it can be made with braces. For a label without a text, use
+`miette::Label<>`, or `miette::LabeledSpan::underline(span)` for a `SourceSpan`.
 
 ## Labels made at run time
 
-When the text of a label depends on the values, write `labels()` yourself:
+When the text of a label depends on the values, `labels()` can put it together:
 
 ```cpp
 std::string message() const { return "wrong type"; }

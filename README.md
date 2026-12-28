@@ -9,8 +9,8 @@ Diagnostic library for C++20 in the spirit of Rust's [miette](https://docs.rs/mi
 carry a message, a code, a severity, help, a URL, the source code they are about and labelled spans
 in it.
 
-It is in development. Diagnostics can be defined, built, returned as a `Report` and printed, and look like those of
-Rust's miette 7.6, byte for byte.
+Diagnostics can be defined, built, returned as a `Report` and printed, and look like those of Rust's miette 7.6, byte for
+byte.
 
 ```cpp
 #include <miette/miette.hpp>
@@ -22,7 +22,7 @@ struct BadVersion {
 
     miette::NamedSource src;
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     std::string message() const { return "the version must be a string"; }
 };
@@ -47,9 +47,41 @@ cx::manifest::bad_version
   help: quote it: version = "1.0"
 ```
 
+## Showcase
+
+What the example `showcase` prints, in the colors of a terminal.
+
+**Labels tell the story.** Each has its own color, and the source code can be highlighted:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-labels-dark.svg">
+  <img alt="An error in server.cpp with three labels: config is declared here, moved here, and used here" src="docs/assets/showcase-labels-light.svg" width="720">
+</picture>
+
+**Several files in one report.** The call is in one, the declaration in another:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-files-dark.svg">
+  <img alt="An error with a label in main.cpp, 1 argument, and one in network.hpp, this one is missing" src="docs/assets/showcase-files-light.svg" width="720">
+</picture>
+
+**Fixes, shown as a difference.** `apply_fixes` makes the change:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-fixes-dark.svg">
+  <img alt="A warning about the unknown field standrad in cx.toml, with a fix that replaces it with standard" src="docs/assets/showcase-fixes-light.svg" width="720">
+</picture>
+
+**Causes, from the outside in.** Every function on the way up can say what it was doing, and the label stays:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-causes-dark.svg">
+  <img alt="An error with two causes: the server did not start, because the configuration could not be read, because port 80800 is out of range" src="docs/assets/showcase-causes-light.svg" width="720">
+</picture>
+
 ## Features
 
-- **No base class, no macros needed.** A type with a `message()` is a diagnostic; its code, severity, help,
+- **No base class, no macros.** A type with a `message()` is a diagnostic; its code, severity, help,
   URL, source code, labels, related diagnostics and causes are found by name, as functions or data
   members. `diagnostic_traits` does it for types you can't change, and exceptions and `std::error_code`
   are diagnostics already. Examples: `basics`, `defining`.
@@ -95,14 +127,16 @@ That is for [cx](https://github.com/AKJ7/cortex). With CMake, it is `find_packag
 - Include `<miette/miette.hpp>`, which has everything.
 - **Define a diagnostic** as above. Use `static_assert(miette::check_diagnostic<T>())` after the type: it reports parts with a
   type that can't be used. `docs/defining-diagnostics.md` has every way to do it.
-- **Return a `miette::Result<T>`**, and check with `MIETTE_ENSURE` and `MIETTE_BAIL`. A function that only
+- **Return a `miette::Result<T>`**, with `miette::Err(...)` around a diagnostic or a `miette::report`. A function that only
   knows the text gives its labels offsets into it; the caller that knows the file adds it:
 
   ```cpp
   // Knows the text, but not the file it is from: the labels are offsets.
   miette::Result<std::string> value_of(std::string_view text, std::string_view key) {
       const std::size_t at = text.find(std::string(key) + " = ");
-      MIETTE_ENSURE(at != std::string_view::npos, code = "config::missing", "`{}` is missing", key);
+      if (at == std::string_view::npos) {
+          return miette::Err(miette::report({.code = "config::missing"}, "`{}` is missing", key));
+      }
       const std::size_t start = at + key.size() + 3;
       return miette::Ok(std::string(text.substr(start, text.find('\n', start) - start)));
   }
@@ -168,6 +202,7 @@ Run one with `cx run --example <name>`:
 | `emitter` | many errors and warnings in one run, and their formats |
 | `fixes` | suggested fixes, and applying them |
 | `several_files` | labels in several files |
+| `showcase` | the pictures above |
 | `testing` | matchers for the errors of your program |
 | `main` | returning an error from `main`, and its exit status |
 | `panic` | `set_panic_hook`: a failed `unwrap()`, and an uncaught exception |
@@ -184,8 +219,8 @@ Run one with `cx run --example <name>`:
   has views of its own.
 - **Modules:** `modules/miette.cppm` is the library as `import miette;`, which exports the module `result` too. It needs
   GCC 15 or Clang 20, or newer. Add it and `modules/result.cppm` of `result` to your build as module interface units (with
-  cx, copy both into your package's `src/`). For `MIETTE_LABELS`, `MIETTE_BAIL`, `MIETTE_ENSURE` and `RESULT_TRY`, include `<miette/macros.hpp>` after the import, and
-  `<source_location>` and `<vector>` before it.
+  cx, copy both into your package's `src/`). For the macros of
+  `result`, such as `RESULT_TRY`, include `<result/macros.hpp>` after the import.
 
 ## Performance
 

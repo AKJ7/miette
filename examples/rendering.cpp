@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <miette/miette.hpp>
 
@@ -18,7 +19,7 @@ struct BadVersion {
 
     miette::NamedSource src;
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     std::string message() const { return "the version must be a string"; }
 };

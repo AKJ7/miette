@@ -72,7 +72,6 @@ set(_miette_headers
   include/miette/interop.hpp
   include/miette/json.hpp
   include/miette/labeled_span.hpp
-  include/miette/macros.hpp
   include/miette/miette.hpp
   include/miette/miette_diagnostic.hpp
   include/miette/narratable.hpp

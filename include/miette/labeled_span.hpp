@@ -182,7 +182,7 @@ struct FixedString {
  * @brief A `SourceSpan` whose label is part of its type, for members of diagnostic types.
  *
  * It is made and used like a `SourceSpan`, and converts to a `LabeledSpan`. `Label<>` underlines
- * without a text. See `MIETTE_LABELS`.
+ * without a text. So `labels()` can return `{span}`.
  *
  * @tparam Text the label's text, a string literal.
  */

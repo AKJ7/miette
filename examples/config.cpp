@@ -37,7 +37,9 @@ result::Result<std::string, std::error_code> read_file(const std::string& path) 
 // Knows the text, but not the file it is from: the labels are offsets.
 miette::Result<std::string> value_of(std::string_view text, std::string_view key) {
     const std::size_t at = text.find(std::string(key) + " = ");
-    MIETTE_ENSURE(at != std::string_view::npos, code = "config::missing", "`{}` is missing", key);
+    if (at == std::string_view::npos) {
+        return miette::Err(miette::report({.code = "config::missing"}, "`{}` is missing", key));
+    }
     const std::size_t start = at + key.size() + 3;
     return miette::Ok(std::string(text.substr(start, text.find('\n', start) - start)));
 }
@@ -50,8 +52,10 @@ miette::Result<Config> parse(std::string_view text) {
     const auto [end, error] = std::from_chars(port.data(), port.data() + port.size(), number);
     if (error != std::errc() || end != port.data() + port.size()) {
         const miette::SourceSpan span(text.find(port), port.size());
-        MIETTE_BAIL(code = "config::port", help = "write it in digits",
-                    labels = {miette::LabeledSpan::at(span, "not a number")}, "the port is invalid");
+        return miette::Err(miette::report({.code = "config::port",
+                                           .help = "write it in digits",
+                                           .labels = {miette::LabeledSpan::at(span, "not a number")}},
+                                          "the port is invalid"));
     }
     return miette::Ok(Config{host, number});
 }

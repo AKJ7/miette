@@ -154,7 +154,7 @@ std::string drawn(const std::string& source, std::vector<Fix> fixes,
 struct UnknownField {
     miette::NamedSource src;
     miette::Label<"unknown field"> span;
-    MIETTE_LABELS(span)
+    [[nodiscard]] std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] static std::string message() { return "unknown field `standrad`"; }
     [[nodiscard]] static std::string_view help() { return "the fields are listed in the manual"; }

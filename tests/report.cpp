@@ -1,4 +1,4 @@
-// Report: ownership, wrapping, downcasts, chains and the macros.
+// Report: ownership, wrapping, downcasts, chains and making one.
 
 #include <gtest/gtest.h>
 
@@ -238,29 +238,6 @@ TEST(MakeReport, TakesADiagnostic) {
     EXPECT_TRUE(report.is<BadVersion>());
     EXPECT_EQ(miette::report(named).message(), "named");
     EXPECT_EQ(named.text, "named"); // copied
-}
-
-miette::Result<int> half(int number) {
-    MIETTE_ENSURE(number % 2 == 0, code = "math::odd", "{} is odd", number);
-    if (number < 0) {
-        MIETTE_BAIL("{} is negative", number);
-    }
-    return miette::Ok(number / 2);
-}
-
-miette::Result<> check(bool ok) {
-    MIETTE_ENSURE(ok, OnlyMessage{"not ok"});
-    return miette::Ok();
-}
-
-TEST(MakeReport, BailAndEnsureReturn) {
-    EXPECT_EQ(half(4).unwrap(), 2);
-    EXPECT_EQ(half(3).error().code(), "math::odd");
-    EXPECT_EQ(half(3).error().message(), "3 is odd");
-    EXPECT_EQ(half(-2).error().message(), "-2 is negative");
-    EXPECT_STRNE(half(-2).error().location().file_name(), "");
-    EXPECT_TRUE(check(true).is_ok());
-    EXPECT_TRUE(check(false).error().is<OnlyMessage>());
 }
 
 } // namespace

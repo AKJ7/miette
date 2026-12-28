@@ -21,7 +21,7 @@ struct UnknownField {
 
     miette::NamedSource src;
     miette::Label<"unknown field"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     std::string message() const { return "unknown field `" + field + "`"; }
     std::vector<miette::Fix> fixes() const {

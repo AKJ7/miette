@@ -44,7 +44,7 @@ int main() {
     miette::Result<NotFound> original = std::move(report).downcast<NotFound>();
     std::cout << (original.is_ok() ? "was NotFound" : "was something else") << '\n';
 
-    // report() and the macros record where they are.
+    // report() records where it is.
     const miette::Report made = miette::report("port {} is taken", 80);
     std::cout << made.message() << ", line " << made.location().line() << '\n';
 }

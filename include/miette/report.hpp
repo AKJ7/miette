@@ -1,12 +1,14 @@
 /**
  * @file report.hpp
  * @brief `Report`, which owns a diagnostic of any type and is what functions return; `Result`; and
- * `report`, `MIETTE_BAIL` and `MIETTE_ENSURE` to make one.
+ * `report` to make one.
  *
  * @code
  * miette::Result<Manifest> parse(std::string_view text) {
  *     RESULT_TRY_ASSIGN(auto table, parse_toml(text));        // any diagnostic becomes a Report
- *     MIETTE_ENSURE(table.has("package"), code = "manifest::no_package", "there is no [package]");
+ *     if (!table.has("package")) {
+ *         return miette::Err(miette::report({.code = "manifest::no_package"}, "there is no [package]"));
+ *     }
  *     return miette::Ok(Manifest(table));
  * }
  *
@@ -48,7 +50,6 @@
 #include "diagnostic.hpp"
 #include "fix.hpp"
 #include "labeled_span.hpp"
-#include "macros.hpp"
 #include "miette_diagnostic.hpp"
 #include "report_handler.hpp"
 #include "source_code.hpp"
@@ -554,18 +555,6 @@ Report report(D&& diagnostic, std::source_location location = std::source_locati
     return {std::forward<D>(diagnostic), location};
 }
 
-/** @brief What `MIETTE_BAIL` and `MIETTE_ENSURE` call: `build_diagnostic`, which also takes a diagnostic as it is. */
-namespace detail::report_arguments {
-
-using detail::build_diagnostic;
-
-template <class D>
-    requires reportable<std::remove_cvref_t<D>>
-[[nodiscard]] D&& build_diagnostic(D&& diagnostic) noexcept {
-    return std::forward<D>(diagnostic);
-}
-
-} // namespace detail::report_arguments
 } // namespace miette
 
 #if RESULT_HAS_EXCEPTIONS

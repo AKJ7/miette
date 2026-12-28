@@ -17,7 +17,7 @@ struct BadField {
     miette::NamedSource src;
     miette::Label<"not allowed"> value;
     std::string field;
-    MIETTE_LABELS(value)
+    std::vector<miette::LabeledSpan> labels() const { return {value}; }
 
     std::string message() const { return "`" + field + "` is invalid"; }
 };

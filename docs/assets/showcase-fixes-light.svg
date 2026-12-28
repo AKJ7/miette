@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 661.6 280" role="img" aria-labelledby="t">
+<title id="t">unknown field `standrad`</title>
+<rect x="0.5" y="0.5" width="660.6" height="279" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<g fill="none" stroke-width="1.4" stroke-linecap="round">
+<path d="M49.4 100V94.2Q49.4 90 53.6 90M57.8 90L53.6 90M57.8 90L62 90M49.4 110L49.4 100M49.4 110L49.4 120M49.4 130L49.4 120M49.4 130L49.4 140M49.4 180V185.8Q49.4 190 53.6 190M57.8 190L53.6 190M57.8 190L62 190M66.2 190L62 190M66.2 190L70.4 190M74.6 190L70.4 190M74.6 190L78.8 190M83 190L78.8 190M83 190L87.2 190" stroke="#1f2328"/>
+<path d="M49.4 150h0M49.4 170h0" stroke="#1f2328" stroke-width="2.4"/>
+<path d="M66.2 150L62 150M66.2 150L70.4 150M74.6 150L70.4 150M74.6 150L78.8 150M83 150L78.8 150M83 150L87.2 150M91.4 150L87.2 150M91.4 150L95.6 150M99.8 150L95.6 150M99.8 150L104 150M99.8 150L99.8 160M108.2 150L104 150M108.2 150L112.4 150M116.6 150L112.4 150M116.6 150L120.8 150M125 150L120.8 150M125 150L129.2 150M99.8 160V165.8Q99.8 170 104 170M108.2 170L104 170M108.2 170L112.4 170M116.6 170L112.4 170M116.6 170L120.8 170" stroke="#8250df"/>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14">
+<text x="20" y="35" fill="#7d4e00" textLength="193.2">manifest::unknown_field</text>
+<text x="36.8" y="75" fill="#7d4e00" textLength="8.4">⚠︎</text>
+<text x="53.6" y="75" fill="#1f2328" textLength="58.8">unknown</text>
+<text x="120.8" y="75" fill="#1f2328" textLength="42">field</text>
+<text x="171.2" y="75" fill="#1f2328" textLength="84">`standrad`</text>
+<text x="62" y="95" fill="#1f2328" textLength="8.4">[</text>
+<text x="70.4" y="95" fill="#1b7c83" textLength="92.4" font-weight="bold" text-decoration="underline">cx.toml:3:1</text>
+<text x="162.8" y="95" fill="#1f2328" textLength="8.4">]</text>
+<text x="28.4" y="115" fill="#59636e" textLength="8.4">2</text>
+<text x="62" y="115" fill="#0969da" textLength="33.6">name</text>
+<text x="104" y="115" fill="#1f2328" textLength="8.4">=</text>
+<text x="120.8" y="115" fill="#116329" textLength="50.4">"demo"</text>
+<text x="28.4" y="135" fill="#59636e" textLength="8.4">3</text>
+<text x="62" y="135" fill="#0969da" textLength="67.2">standrad</text>
+<text x="137.6" y="135" fill="#1f2328" textLength="8.4">=</text>
+<text x="154.4" y="135" fill="#7d4e00" textLength="16.8">20</text>
+<text x="129.2" y="175" fill="#8250df" textLength="25.2" font-weight="bold">not</text>
+<text x="162.8" y="175" fill="#8250df" textLength="8.4" font-weight="bold">a</text>
+<text x="179.6" y="175" fill="#8250df" textLength="42" font-weight="bold">field</text>
+<text x="36.8" y="215" fill="#1b7c83" textLength="33.6">fix:</text>
+<text x="78.8" y="215" fill="#1f2328" textLength="25.2">use</text>
+<text x="112.4" y="215" fill="#1f2328" textLength="84">`standard`</text>
+<text x="45.2" y="235" fill="#59636e" textLength="8.4">3</text>
+<text x="62" y="235" fill="#cf222e" textLength="8.4">-</text>
+<text x="78.8" y="235" fill="#1f2328" textLength="67.2">standrad</text>
+<text x="154.4" y="235" fill="#1f2328" textLength="8.4">=</text>
+<text x="171.2" y="235" fill="#1f2328" textLength="16.8">20</text>
+<text x="45.2" y="255" fill="#59636e" textLength="8.4">3</text>
+<text x="62" y="255" fill="#1b7c83" textLength="8.4">+</text>
+<text x="78.8" y="255" fill="#1f2328" textLength="67.2">standard</text>
+<text x="154.4" y="255" fill="#1f2328" textLength="8.4">=</text>
+<text x="171.2" y="255" fill="#1f2328" textLength="16.8">20</text>
+</g>
+</svg>

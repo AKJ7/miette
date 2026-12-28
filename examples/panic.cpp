@@ -15,7 +15,10 @@ namespace {
 miette::Result<int> port_of(const std::string& name) {
     static const std::map<std::string, int> ports{{"http", 80}, {"ssh", 22}};
     const auto it = ports.find(name);
-    MIETTE_ENSURE(it != ports.end(), code = "ports::unknown", help = "add it to the table", "there is no port for `{}`", name);
+    if (it == ports.end()) {
+        return miette::Err(miette::report({.code = "ports::unknown", .help = "add it to the table"},
+                                          "there is no port for `{}`", name));
+    }
     return miette::Ok(it->second);
 }
 

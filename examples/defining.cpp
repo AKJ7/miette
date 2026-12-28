@@ -40,7 +40,7 @@ struct DuplicateKey {
     miette::NamedSource src;
     miette::Label<"first set here"> first;
     miette::Label<"and again here"> second;
-    MIETTE_LABELS(first, second)
+    std::vector<miette::LabeledSpan> labels() const { return {first, second}; }
 
     std::string message() const { return "`" + key + "` is set twice"; }
 };

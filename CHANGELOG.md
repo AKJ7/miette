@@ -17,12 +17,11 @@
   type.
 - `DiagnosticRef`, a reference to a diagnostic of any type, with `downcast_ref` and without RTTI;
   and `DiagnosticBase`, an optional base class with virtual functions.
-- `LabeledSpan`, `Label<"text">` and `MIETTE_LABELS`.
+- `LabeledSpan` and `Label<"text">`.
 - `MietteDiagnostic`, and `make_diagnostic(format, args...)`, with a format string checked at compile time.
 - `Report`, which owns a diagnostic of any type in one pointer, with `wrap_err`, `with_source_code`,
-  `chain`, `root_cause` and downcasts to the original; `miette::Result<T>`; `miette::report`,
-  also with options, `report({.code = ..., .help = ...}, format, args...)`, or with a diagnostic; and `MIETTE_BAIL` and
-  `MIETTE_ENSURE`.
+  `chain`, `root_cause` and downcasts to the original; `miette::Result<T>`; and `miette::report`,
+  also with options, `report({.code = ..., .help = ...}, format, args...)`, or with a diagnostic.
 - Conversions to `Report`, also in `RESULT_TRY`: from diagnostics, `result::Error`, `std::error_code`
   and error code enums, exceptions, and anything `std::format` takes. `into_diagnostic` for `map_err`
   and `transform_error`; `wrap_err` for results, `std::expected` and optionals; `try_call` for functions
@@ -55,8 +54,7 @@
   `set_backtrace_style` and `ReportHandler::set_backtrace`.
 - `<miette/derive.hpp>`: diagnostics from annotations, like Rust's `#[derive(Diagnostic)]`, on compilers with the reflection of
   C++26.
-- `modules/miette.cppm`, the library as a C++20 module, `import miette;`; and `<miette/macros.hpp>`, the macros alone, to
-  include after the import.
+- `modules/miette.cppm`, the library as a C++20 module, `import miette;`.
 - Views for debuggers in `tools/`: GDB, LLDB and Visual Studio show reports, diagnostics, labels and spans.
 - Guides in `docs/`: defining diagnostics, returning reports, printing them, how a program ends, and a reference for
   people who know Rust's miette. Examples, run with `cx run --example <name>`.

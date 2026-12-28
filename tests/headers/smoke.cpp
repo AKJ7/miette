@@ -17,7 +17,7 @@ struct BadVersion {
 
     miette::NamedSource src;
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    [[nodiscard]] std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] std::string message() const { return "the version must be a string"; }
 };
@@ -31,7 +31,9 @@ bool check(bool ok, const char* what) {
 }
 
 miette::Result<int> parse(bool ok) {
-    MIETTE_ENSURE(ok, code = "parse::eof", "unexpected {}", "end");
+    if (!ok) {
+        return miette::Err(miette::report({.code = "parse::eof"}, "unexpected {}", "end"));
+    }
     return miette::Ok(1);
 }
 

@@ -18,7 +18,7 @@ struct BadVersion {
     static constexpr std::string_view help = "quote it: version = \"1.0\"";
 
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     [[nodiscard]] static std::string_view message() { return "the version must be a string"; }
 };

@@ -28,7 +28,9 @@ result::Result<int, std::string> login(bool ok) {
     return ok ? result::Result<int, std::string>(result::Ok(7)) : result::Err(std::string("wrong password"));
 }
 result::Result<int, result::Error> query(bool ok) {
-    RESULT_ENSURE(ok, "table `{}` doesn't exist", "users");
+    if (!ok) {
+        return result::fail("table `{}` doesn't exist", "users");
+    }
     return result::Ok(1);
 }
 int decode(bool ok) { return ok ? 42 : throw std::runtime_error("bad row"); }

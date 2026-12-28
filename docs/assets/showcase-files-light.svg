@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 661.6 320" role="img" aria-labelledby="t">
+<title id="t">`connect` takes 2 arguments, but 1 was given</title>
+<rect x="0.5" y="0.5" width="660.6" height="319" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<g fill="none" stroke-width="1.4" stroke-linecap="round">
+<path d="M49.4 100V94.2Q49.4 90 53.6 90M57.8 90L53.6 90M57.8 90L62 90M49.4 110L49.4 100M49.4 110L49.4 120M49.4 130L49.4 120M49.4 130L49.4 140M49.4 190L49.4 180M49.4 190L49.4 200M49.4 210L49.4 200M49.4 210L49.4 220M49.4 210L53.6 210M57.8 210L53.6 210M57.8 210L62 210M49.4 230L49.4 220M49.4 230L49.4 240M49.4 280V285.8Q49.4 290 53.6 290M57.8 290L53.6 290M57.8 290L62 290M66.2 290L62 290M66.2 290L70.4 290M74.6 290L70.4 290M74.6 290L78.8 290M83 290L78.8 290M83 290L87.2 290" stroke="#1f2328"/>
+<path d="M49.4 150h0M49.4 170h0M49.4 250h0M49.4 270h0" stroke="#1f2328" stroke-width="2.4"/>
+<path d="M99.8 150L95.6 150M99.8 150L104 150M108.2 150L104 150M108.2 150L112.4 150M116.6 150L112.4 150M116.6 150L120.8 150M125 150L120.8 150M125 150L129.2 150M125 150L125 160M133.4 150L129.2 150M133.4 150L137.6 150M141.8 150L137.6 150M141.8 150L146 150M150.2 150L146 150M150.2 150L154.4 150M125 160V165.8Q125 170 129.2 170M133.4 170L129.2 170M133.4 170L137.6 170M141.8 170L137.6 170M141.8 170L146 170" stroke="#8250df"/>
+<path d="M326.6 250L322.4 250M326.6 250L330.8 250M335 250L330.8 250M335 250L339.2 250M343.4 250L339.2 250M343.4 250L347.6 250M351.8 250L347.6 250M351.8 250L356 250M360.2 250L356 250M360.2 250L364.4 250M360.2 250L360.2 260M368.6 250L364.4 250M368.6 250L372.8 250M377 250L372.8 250M377 250L381.2 250M385.4 250L381.2 250M385.4 250L389.6 250M360.2 260V265.8Q360.2 270 364.4 270M368.6 270L364.4 270M368.6 270L372.8 270M377 270L372.8 270M377 270L381.2 270" stroke="#7d4e00"/>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14">
+<text x="20" y="35" fill="#cf222e" textLength="126">call::arguments</text>
+<text x="36.8" y="75" fill="#cf222e" textLength="8.4">×</text>
+<text x="53.6" y="75" fill="#1f2328" textLength="75.6">`connect`</text>
+<text x="137.6" y="75" fill="#1f2328" textLength="42">takes</text>
+<text x="188" y="75" fill="#1f2328" textLength="8.4">2</text>
+<text x="204.8" y="75" fill="#1f2328" textLength="84">arguments,</text>
+<text x="297.2" y="75" fill="#1f2328" textLength="25.2">but</text>
+<text x="330.8" y="75" fill="#1f2328" textLength="8.4">1</text>
+<text x="347.6" y="75" fill="#1f2328" textLength="25.2">was</text>
+<text x="381.2" y="75" fill="#1f2328" textLength="42">given</text>
+<text x="62" y="95" fill="#1f2328" textLength="8.4">[</text>
+<text x="70.4" y="95" fill="#1b7c83" textLength="100.8" font-weight="bold" text-decoration="underline">main.cpp:2:5</text>
+<text x="171.2" y="95" fill="#1f2328" textLength="8.4">]</text>
+<text x="28.4" y="115" fill="#59636e" textLength="8.4">1</text>
+<text x="62" y="115" fill="#8250df" textLength="25.2">int</text>
+<text x="95.6" y="115" fill="#1f2328" textLength="50.4">main()</text>
+<text x="154.4" y="115" fill="#1f2328" textLength="8.4">{</text>
+<text x="28.4" y="135" fill="#59636e" textLength="8.4">2</text>
+<text x="95.6" y="135" fill="#1f2328" textLength="67.2">connect(</text>
+<text x="162.8" y="135" fill="#116329" textLength="92.4">"localhost"</text>
+<text x="255.2" y="135" fill="#1f2328" textLength="16.8">);</text>
+<text x="154.4" y="175" fill="#8250df" textLength="8.4" font-weight="bold">1</text>
+<text x="171.2" y="175" fill="#8250df" textLength="67.2" font-weight="bold">argument</text>
+<text x="28.4" y="195" fill="#59636e" textLength="8.4">3</text>
+<text x="62" y="195" fill="#1f2328" textLength="8.4">}</text>
+<text x="62" y="215" fill="#1f2328" textLength="8.4">[</text>
+<text x="70.4" y="215" fill="#1b7c83" textLength="134.4" font-weight="bold" text-decoration="underline">network.hpp:1:32</text>
+<text x="204.8" y="215" fill="#1f2328" textLength="8.4">]</text>
+<text x="28.4" y="235" fill="#59636e" textLength="8.4">1</text>
+<text x="62" y="235" fill="#8250df" textLength="33.6">void</text>
+<text x="104" y="235" fill="#1f2328" textLength="159.6">connect(std::string</text>
+<text x="272" y="235" fill="#1f2328" textLength="42">host,</text>
+<text x="322.4" y="235" fill="#8250df" textLength="25.2">int</text>
+<text x="356" y="235" fill="#1f2328" textLength="50.4">port);</text>
+<text x="389.6" y="275" fill="#7d4e00" textLength="33.6" font-weight="bold">this</text>
+<text x="431.6" y="275" fill="#7d4e00" textLength="25.2" font-weight="bold">one</text>
+<text x="465.2" y="275" fill="#7d4e00" textLength="16.8" font-weight="bold">is</text>
+<text x="490.4" y="275" fill="#7d4e00" textLength="58.8" font-weight="bold">missing</text>
+</g>
+</svg>

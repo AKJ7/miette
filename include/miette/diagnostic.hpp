@@ -53,7 +53,6 @@
 #include "detail/parts.hpp"
 #include "fix.hpp"
 #include "labeled_span.hpp"
-#include "macros.hpp"
 #include "source_code.hpp"
 
 namespace miette {

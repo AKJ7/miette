@@ -33,7 +33,6 @@ cp modules/miette.cppm "$result/modules/result.cppm" "$dir/src/"
 cat >"$dir/src/main.cpp" <<'CPP'
 #include <cstdio>
 #include <format>
-#include <source_location>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -41,7 +40,7 @@ cat >"$dir/src/main.cpp" <<'CPP'
 #include <vector>
 
 import miette;
-#include <miette/macros.hpp>
+#include <result/macros.hpp>
 
 namespace {
 
@@ -50,7 +49,7 @@ struct BadVersion {
 
     miette::NamedSource src;
     miette::Label<"this is a number"> span;
-    MIETTE_LABELS(span)
+    std::vector<miette::LabeledSpan> labels() const { return {span}; }
 
     std::vector<miette::Fix> fixes() const { return {miette::Fix("quote it").insert(10, "\"").insert(13, "\"")}; }
     std::string message() const { return "the version must be a string"; }
@@ -58,7 +57,9 @@ struct BadVersion {
 static_assert(miette::check_diagnostic<BadVersion>());
 
 miette::Result<int> parse(const std::string& text) {
-    MIETTE_ENSURE(!text.empty(), code = "manifest::empty", "the {} is empty", "manifest");
+    if (text.empty()) {
+        return miette::Err(miette::report({.code = "manifest::empty"}, "the {} is empty", "manifest"));
+    }
     if (const auto at = text.find("1.0"); at != std::string::npos) {
         return miette::Err(BadVersion{miette::NamedSource("cx.toml", text), {at, 3}});
     }

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 661.6 360" role="img" aria-labelledby="t">
+<title id="t">`config` is used after it was moved</title>
+<rect x="0.5" y="0.5" width="660.6" height="359" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<g fill="none" stroke-width="1.4" stroke-linecap="round">
+<path d="M49.4 100V94.2Q49.4 90 53.6 90M57.8 90L53.6 90M57.8 90L62 90M49.4 110L49.4 100M49.4 110L49.4 120M49.4 170L49.4 160M49.4 170L49.4 180M49.4 230L49.4 220M49.4 230L49.4 240M49.4 290L49.4 280M49.4 290L49.4 300M49.4 300V305.8Q49.4 310 53.6 310M57.8 310L53.6 310M57.8 310L62 310M66.2 310L62 310M66.2 310L70.4 310M74.6 310L70.4 310M74.6 310L78.8 310M83 310L78.8 310M83 310L87.2 310" stroke="#1f2328"/>
+<path d="M49.4 130h0M49.4 150h0M49.4 190h0M49.4 210h0M49.4 250h0M49.4 270h0" stroke="#1f2328" stroke-width="2.4"/>
+<path d="M217.4 130L213.2 130M217.4 130L221.6 130M225.8 130L221.6 130M225.8 130L230 130M234.2 130L230 130M234.2 130L238.4 130M242.6 130L238.4 130M242.6 130L246.8 130M242.6 130L242.6 140M251 130L246.8 130M251 130L255.2 130M259.4 130L255.2 130M259.4 130L263.6 130M242.6 140V145.8Q242.6 150 246.8 150M251 150L246.8 150M251 150L255.2 150M259.4 150L255.2 150M259.4 150L263.6 150" stroke="#8250df"/>
+<path d="M276.2 190L272 190M276.2 190L280.4 190M284.6 190L280.4 190M284.6 190L288.8 190M293 190L288.8 190M293 190L297.2 190M301.4 190L297.2 190M301.4 190L305.6 190M309.8 190L305.6 190M309.8 190L314 190M318.2 190L314 190M318.2 190L322.4 190M326.6 190L322.4 190M326.6 190L330.8 190M335 190L330.8 190M335 190L339.2 190M343.4 190L339.2 190M343.4 190L347.6 190M343.4 190L343.4 200M351.8 190L347.6 190M351.8 190L356 190M360.2 190L356 190M360.2 190L364.4 190M368.6 190L364.4 190M368.6 190L372.8 190M377 190L372.8 190M377 190L381.2 190M385.4 190L381.2 190M385.4 190L389.6 190M393.8 190L389.6 190M393.8 190L398 190M402.2 190L398 190M402.2 190L406.4 190M410.6 190L406.4 190M410.6 190L414.8 190M343.4 200V205.8Q343.4 210 347.6 210M351.8 210L347.6 210M351.8 210L356 210M360.2 210L356 210M360.2 210L364.4 210" stroke="#7d4e00"/>
+<path d="M293 250L288.8 250M293 250L297.2 250M301.4 250L297.2 250M301.4 250L305.6 250M309.8 250L305.6 250M309.8 250L314 250M318.2 250L314 250M318.2 250L322.4 250M326.6 250L322.4 250M326.6 250L330.8 250M335 250L330.8 250M335 250L339.2 250M335 250L335 260M343.4 250L339.2 250M343.4 250L347.6 250M351.8 250L347.6 250M351.8 250L356 250M360.2 250L356 250M360.2 250L364.4 250M368.6 250L364.4 250M368.6 250L372.8 250M377 250L372.8 250M377 250L381.2 250M335 260V265.8Q335 270 339.2 270M343.4 270L339.2 270M343.4 270L347.6 270M351.8 270L347.6 270M351.8 270L356 270" stroke="#116329"/>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="14">
+<text x="20" y="35" fill="#cf222e" textLength="168">lint::use_after_move</text>
+<text x="36.8" y="75" fill="#cf222e" textLength="8.4">×</text>
+<text x="53.6" y="75" fill="#1f2328" textLength="67.2">`config`</text>
+<text x="129.2" y="75" fill="#1f2328" textLength="16.8">is</text>
+<text x="154.4" y="75" fill="#1f2328" textLength="33.6">used</text>
+<text x="196.4" y="75" fill="#1f2328" textLength="42">after</text>
+<text x="246.8" y="75" fill="#1f2328" textLength="16.8">it</text>
+<text x="272" y="75" fill="#1f2328" textLength="25.2">was</text>
+<text x="305.6" y="75" fill="#1f2328" textLength="42">moved</text>
+<text x="62" y="95" fill="#1f2328" textLength="8.4">[</text>
+<text x="70.4" y="95" fill="#1b7c83" textLength="126" font-weight="bold" text-decoration="underline">server.cpp:1:19</text>
+<text x="196.4" y="95" fill="#1f2328" textLength="8.4">]</text>
+<text x="28.4" y="115" fill="#59636e" textLength="8.4">1</text>
+<text x="62" y="115" fill="#8250df" textLength="33.6">void</text>
+<text x="104" y="115" fill="#1f2328" textLength="100.8">start(Config</text>
+<text x="213.2" y="115" fill="#1f2328" textLength="58.8">config)</text>
+<text x="280.4" y="115" fill="#1f2328" textLength="8.4">{</text>
+<text x="272" y="155" fill="#8250df" textLength="67.2" font-weight="bold">declared</text>
+<text x="347.6" y="155" fill="#8250df" textLength="33.6" font-weight="bold">here</text>
+<text x="28.4" y="175" fill="#59636e" textLength="8.4">2</text>
+<text x="95.6" y="175" fill="#8250df" textLength="33.6">auto</text>
+<text x="137.6" y="175" fill="#1f2328" textLength="50.4">server</text>
+<text x="196.4" y="175" fill="#1f2328" textLength="8.4">=</text>
+<text x="213.2" y="175" fill="#1f2328" textLength="218.4">Server(std::move(config));</text>
+<text x="372.8" y="215" fill="#7d4e00" textLength="42" font-weight="bold">moved</text>
+<text x="423.2" y="215" fill="#7d4e00" textLength="33.6" font-weight="bold">here</text>
+<text x="28.4" y="235" fill="#59636e" textLength="8.4">3</text>
+<text x="95.6" y="235" fill="#1f2328" textLength="33.6">log(</text>
+<text x="129.2" y="235" fill="#116329" textLength="84">"listening</text>
+<text x="221.6" y="235" fill="#116329" textLength="16.8">on</text>
+<text x="246.8" y="235" fill="#116329" textLength="25.2">{}"</text>
+<text x="272" y="235" fill="#1f2328" textLength="8.4">,</text>
+<text x="288.8" y="235" fill="#1f2328" textLength="109.2">config.port);</text>
+<text x="364.4" y="275" fill="#116329" textLength="33.6" font-weight="bold">used</text>
+<text x="406.4" y="275" fill="#116329" textLength="33.6" font-weight="bold">here</text>
+<text x="28.4" y="295" fill="#59636e" textLength="8.4">4</text>
+<text x="62" y="295" fill="#1f2328" textLength="8.4">}</text>
+<text x="36.8" y="335" fill="#1b7c83" textLength="42">help:</text>
+<text x="87.2" y="335" fill="#1f2328" textLength="33.6">read</text>
+<text x="129.2" y="335" fill="#1f2328" textLength="25.2">the</text>
+<text x="162.8" y="335" fill="#1f2328" textLength="33.6">port</text>
+<text x="204.8" y="335" fill="#1f2328" textLength="50.4">before</text>
+<text x="263.6" y="335" fill="#1f2328" textLength="25.2">the</text>
+<text x="297.2" y="335" fill="#1f2328" textLength="42">move,</text>
+<text x="347.6" y="335" fill="#1f2328" textLength="16.8">or</text>
+<text x="372.8" y="335" fill="#1f2328" textLength="25.2">ask</text>
+<text x="406.4" y="335" fill="#1f2328" textLength="25.2">the</text>
+<text x="440" y="335" fill="#1f2328" textLength="50.4">server</text>
+<text x="498.8" y="335" fill="#1f2328" textLength="25.2">for</text>
+<text x="532.4" y="335" fill="#1f2328" textLength="16.8">it</text>
+</g>
+</svg>
