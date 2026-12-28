@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 - Unreleased
+## 2.0.0 - 2026-12-28
 
 ### Removed
 
@@ -22,6 +22,7 @@
 - `miette::report` with options, `report({.code = ..., .help = ...}, format, args...)`, and with a diagnostic, which records where
   the report is made; `ReportOptions`; and `check_diagnostic<T>()`.
 - `EmittedErrors::reached_limit`.
+- Without `NDEBUG`, an assertion fails when the text that a `TextSource` borrows was changed after the source remembered its lines.
 
 ### Changed
 

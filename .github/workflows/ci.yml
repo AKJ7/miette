@@ -55,8 +55,9 @@ jobs:
             cxx: clang++-20
             apt: clang-20 libclang-rt-20-dev
             profiles: debug release asan cxx23 tsan
+          # Intel: GitHub often has no arm64 runner for 15 minutes, and then cancels the job. The weekly run is on arm64.
           - name: macos
-            os: macos-latest
+            os: ${{ github.event_name == 'schedule' && 'macos-latest' || 'macos-15-intel' }}
             profiles: debug release cxx23
           # MSVC: the cxx23 profile passes a GCC-style flag, and MSVC has no UBSan.
           - name: windows-msvc
@@ -91,6 +92,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
+
+      # The image's default is 16.4; this one is closer to that of macos-latest.
+      - name: Select Xcode
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >>"$GITHUB_ENV"
 
       # ThreadSanitizer can't map its shadow memory with the runner's default ASLR entropy.
       - name: Allow ThreadSanitizer
@@ -198,7 +204,7 @@ jobs:
           - os: ubuntu-24.04
             cxx: g++-14
             args: --tests # once: the job `test` has the platforms
-          - os: macos-latest
+          - os: ${{ github.event_name == 'schedule' && 'macos-latest' || 'macos-15-intel' }} # as in the job `test`
           - os: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -208,6 +214,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++-14
+
+      - name: Select Xcode
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >>"$GITHUB_ENV"
 
       - name: Install, and build a program with it
         run: |

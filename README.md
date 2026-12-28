@@ -116,13 +116,43 @@ What the example `showcase` prints, in the colors of a terminal.
 
 ## Usage
 
+With [cx](https://github.com/AKJ7/cortex), in `cx.toml`:
+
 ```toml
 [dependencies]
 miette = { git = "https://github.com/AKJ7/miette", tag = "v2.0.0" }
 ```
 
-That is for [cx](https://github.com/AKJ7/cortex). With CMake, it is `find_package(miette)` or `FetchContent`, and the target
-`miette::miette`; there are also a Conan recipe and a vcpkg port. See `docs/build-systems.md`.
+With CMake 3.23 or newer, in `CMakeLists.txt`:
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(miette GIT_REPOSITORY https://github.com/AKJ7/miette GIT_TAG v2.0.0)
+FetchContent_MakeAvailable(miette)
+
+add_executable(app main.cpp)
+target_link_libraries(app PRIVATE miette::miette)
+```
+
+The target asks for C++20, and brings `result` along. To use an installed copy, replace the three lines of `FetchContent`:
+
+```cmake
+find_package(miette 2.0 CONFIG REQUIRED)
+```
+
+This installs one:
+
+```console
+$ git clone --branch v2.0.0 https://github.com/AKJ7/miette && cd miette
+$ cmake -B build -DCMAKE_BUILD_TYPE=Release -DMIETTE_BUILD_TESTS=OFF
+$ cmake --build build
+$ cmake --install build --prefix <dir>
+```
+
+Configure your project with `-DCMAKE_PREFIX_PATH=<dir>` when that isn't a standard place. `docs/build-systems.md` has the CMake
+options, the Conan recipe and the vcpkg port.
+
+Then, in the code:
 
 - Include `<miette/miette.hpp>`, which has everything.
 - **Define a diagnostic** as above. Use `static_assert(miette::check_diagnostic<T>())` after the type: it reports parts with a

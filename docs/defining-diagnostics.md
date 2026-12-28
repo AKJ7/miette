@@ -123,7 +123,10 @@ const miette::NamedSource borrowed("main.rs", std::string_view(text));
 const auto offset = miette::SourceOffset::from_location(text, 2, 13);
 ```
 
-A string literal is borrowed too. Copies of a source share its text, so many diagnostics can have the same
+A string literal is borrowed too. Borrowed text mustn't change while a source has it, because the source remembers where the lines
+of a long text start. A debug build of the library stops with an assertion when it did; make a new source for the new text.
+
+Copies of a source share its text, so many diagnostics can have the same
 one. For text that isn't in memory, derive from `miette::SourceCode`: `examples/source_code.cpp` does.
 
 ## Labels in several files

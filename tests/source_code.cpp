@@ -377,6 +377,22 @@ TEST(TextSource, ThreadsCanShareALongText) {
     EXPECT_EQ(lines, std::vector<std::size_t>(4, 5000));
 }
 
+#if !defined(NDEBUG) && GTEST_HAS_DEATH_TEST
+TEST(TextSourceDeathTest, NoticesThatBorrowedTextChanged) {
+    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    std::string text = std::string(5000, '\n') + "last";
+    const TextSource source{std::string_view(text)};
+    const auto line = [](const TextSource& of) { return of.read_span({5000, 4}, 0, 0).unwrap()->line(); };
+    EXPECT_EQ(line(source), 5000U);
+    text[0] = ' '; // nothing is remembered yet
+    EXPECT_EQ(line(source), 4999U);
+    EXPECT_EQ(line(source), 4999U);
+    text[1] = ' ';
+    EXPECT_DEATH(static_cast<void>(line(source)), "the text a TextSource borrows was changed");
+    EXPECT_EQ(line(TextSource(std::string_view(text))), 4998U); // a new source
+}
+#endif
+
 // --- SpanContents and MietteError ---------------------------------------------------------------
 
 TEST(SpanContents, ReadyMade) {

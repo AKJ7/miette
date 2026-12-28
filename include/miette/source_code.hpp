@@ -177,13 +177,15 @@ public:
     /**
      * @brief The offsets where the lines start, or nothing as long as reading without them costs less.
      *
-     * @param text the text, always the same.
+     * @param text the text, always the same; without `NDEBUG`, an assertion checks that.
      * @param cost the bytes that reading without the index would go through.
      */
     [[nodiscard]] std::span<const std::size_t> starts(std::string_view text, std::size_t cost) const;
 
 private:
-    mutable std::atomic<const std::vector<std::size_t>*> starts_ = nullptr;
+    struct Lines; ///< Only the library knows it, since it has more in it without `NDEBUG`.
+
+    mutable std::atomic<const Lines*> lines_ = nullptr;
     mutable std::atomic<std::size_t> spent_ = 0; ///< The costs so far.
 };
 
@@ -199,6 +201,7 @@ private:
  * of the input can have a visible span.
  *
  * It remembers where the lines are once a long text was read a few times, so borrowed text mustn't change.
+ * When the library is compiled without `NDEBUG`, an assertion fails if it did. For a changed text, make a new source.
  */
 class MIETTE_EXPORT TextSource final : public SourceCode {
 public:

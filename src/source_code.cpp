@@ -8,7 +8,9 @@
 #include <miette/source_code.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <deque>
+#include <functional>
 #include <limits>
 
 namespace miette {
@@ -205,11 +207,19 @@ std::optional<std::string_view> MietteSpanContents::language() const { return la
 
 namespace detail {
 
-LineIndex::~LineIndex() { delete starts_.load(std::memory_order_relaxed); } // NOLINT(*-owning-memory)
+/** @brief The index of a text. */
+struct LineIndex::Lines {
+    std::vector<std::size_t> starts;
+#ifndef NDEBUG
+    std::size_t checksum; ///< Of the text, to notice when it changes.
+#endif
+};
+
+LineIndex::~LineIndex() { delete lines_.load(std::memory_order_relaxed); } // NOLINT(*-owning-memory)
 
 LineIndex& LineIndex::operator=(const LineIndex& other) noexcept {
     if (this != &other) {
-        delete starts_.exchange(nullptr, std::memory_order_relaxed); // NOLINT(*-owning-memory)
+        delete lines_.exchange(nullptr, std::memory_order_relaxed); // NOLINT(*-owning-memory)
         spent_.store(0, std::memory_order_relaxed);
     }
     return *this;
@@ -220,24 +230,29 @@ std::span<const std::size_t> LineIndex::starts(std::string_view text, std::size_
     if (text.size() < short_text) {
         return {};
     }
-    if (const auto* starts = starts_.load(std::memory_order_acquire)) {
-        return *starts;
+    if (const Lines* lines = lines_.load(std::memory_order_acquire)) {
+        assert(lines->checksum == std::hash<std::string_view>{}(text) && "the text a TextSource borrows was changed");
+        return lines->starts;
     }
     // Finding every line costs one pass over the text, so it can wait until the reads together cost as much.
     if (spent_.fetch_add(cost, std::memory_order_relaxed) < text.size()) {
         return {};
     }
-    auto found = std::make_unique<std::vector<std::size_t>>(std::size_t{1}, std::size_t{0});
+    auto found = std::make_unique<Lines>();
+#ifndef NDEBUG
+    found->checksum = std::hash<std::string_view>{}(text);
+#endif
+    found->starts.push_back(0);
     for (std::size_t i = 0; i < text.size(); ++i) {
         if (text[i] == '\n' || (text[i] == '\r' && !(i + 1 < text.size() && text[i + 1] == '\n'))) {
-            found->push_back(i + 1);
+            found->starts.push_back(i + 1);
         }
     }
-    const std::vector<std::size_t>* starts = nullptr;
-    if (starts_.compare_exchange_strong(starts, found.get(), std::memory_order_acq_rel, std::memory_order_acquire)) {
-        return *found.release();
+    const Lines* lines = nullptr;
+    if (lines_.compare_exchange_strong(lines, found.get(), std::memory_order_acq_rel, std::memory_order_acquire)) {
+        return found.release()->starts;
     }
-    return *starts; // another thread's
+    return lines->starts; // another thread's
 }
 
 } // namespace detail
